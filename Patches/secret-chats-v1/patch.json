@@ -33,8 +33,8 @@
                     "function": {
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
-                        "size": 7644,
-                        "sha256": "6e255859540dc02ec6be707bb2a4d3b2aa4a9b6407fb55b95135fa77cdfcc449"
+                        "size": 7664,
+                        "sha256": "ff2035ec2eaa554bff78ef6c60c7b5e44765d6fa0d1b0b6633343b7752b17524"
                       }
                     }
                   }
@@ -46,7 +46,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 836,
-                        "sha256": "0c706f23473d9379593e194ec24178e7887b4fa96f98faba20f9ed1a15143de2"
+                        "sha256": "a6455cfff118ae371f89a49d4693195ea12eb50ddf2fb2bf864c2ad744bf36bd"
                       }
                     }
                   }
@@ -58,7 +58,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 620,
-                        "sha256": "b238bf1de4c1e274675e5f8f528f14cd695d51df281561c41ae693fcdd4fdd17"
+                        "sha256": "7fd9d56e22a4ef5e604706225691f8804ec5d97a5283bf3afbc786d792037692"
                       }
                     }
                   }
@@ -70,7 +70,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 2624,
-                        "sha256": "4e98a0dc5e71668e8354492dc95cffe6546d4dd4cde9f56d209431c96ff969e5"
+                        "sha256": "de75b9aed95faf8c51ad3a852f1753c9b6294618e7faa954ffcdbf89ae994124"
                       }
                     }
                   }
@@ -247,7 +247,7 @@
                   },
                   "assert": {
                     "bytes": {
-                      "expected": "b01a00b010ba40f900021fd6"
+                      "expected": "301b00f010ba40f900021fd6"
                     }
                   }
                 },
@@ -270,7 +270,7 @@
                   },
                   "assert": {
                     "bytes": {
-                      "expected": "b01a00b010a240f900021fd6"
+                      "expected": "301b00f010a240f900021fd6"
                     }
                   }
                 },
@@ -323,7 +323,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 620,
-                        "sha256": "b238bf1de4c1e274675e5f8f528f14cd695d51df281561c41ae693fcdd4fdd17"
+                        "sha256": "7fd9d56e22a4ef5e604706225691f8804ec5d97a5283bf3afbc786d792037692"
                       }
                     }
                   }
@@ -348,7 +348,7 @@
                     "anchor": "call.delete"
                   },
                   "expect": {
-                    "bytes": "4a0f0a94"
+                    "bytes": "c4840a94"
                   },
                   "replace": {
                     "bytes": "00000094",
@@ -367,7 +367,7 @@
                     "anchor": "call.clear"
                   },
                   "expect": {
-                    "bytes": "09c71e94"
+                    "bytes": "82b01f94"
                   },
                   "replace": {
                     "bytes": "00000094",
@@ -386,7 +386,7 @@
                     "anchor": "call.timer"
                   },
                   "expect": {
-                    "bytes": "ddee2194"
+                    "bytes": "60e22294"
                   },
                   "replace": {
                     "bytes": "00000094",
@@ -424,7 +424,7 @@
                     "anchor": "call.screenshot"
                   },
                   "expect": {
-                    "bytes": "ce85e917"
+                    "bytes": "69e3e817"
                   },
                   "replace": {
                     "bytes": "00000014",

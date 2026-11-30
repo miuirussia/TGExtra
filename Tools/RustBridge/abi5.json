@@ -1,6 +1,6 @@
 {
-  "source": "TelegramMessenger/mtproto-engine@da4b2170210aab0430c4ff18c032991f3030cf45",
-  "reference": "Telegram 13.3 (37637), arm64",
+  "source": "TelegramMessenger/mtproto-engine C ABI 5 (initial contract: da4b2170210aab0430c4ff18c032991f3030cf45)",
+  "reference": "Telegram 13.4 (37933), arm64",
   "functions": {
     "bufferData": {
       "size": 12,
@@ -22,12 +22,8 @@
     },
     "engineCreate": {
       "size": 4640,
-      "sha256": "7cbadc0cc50b295a08fe3c9c3015f6788dc984e69cab94ce919e3ed1d2e83a8a",
+      "sha256": "fa596f9e51cab1f1e79178352c97fd9d2d29d49a7c95fc12dd72bb136f4ce01b",
       "variants": [
-        {
-          "reference": "Telegram 13.2.1 (36542), arm64",
-          "sha256": "27af086f4d8a2725b60345262508ccbafa1885dcb6352adbb08251006ecd3b09"
-        },
         {
           "reference": "Swiftgram 13.2 (361), arm64",
           "sha256": "30bea71c977f062ad41989e80ef079491fa084794263a07d4af5dcddc3226fce"
@@ -43,8 +39,15 @@
       "sha256": "fc0f1d1525e26790559264862d1b91084ffb8367db2b59370df3c802b84b64fb"
     },
     "send": {
-      "size": 288,
-      "sha256": "1a4950949f14d9a5d68b7bf508b8a3167895e23c4dfcb6f380fce6664e60b5b5"
+      "size": 296,
+      "sha256": "497872ced956d8c4362ac8b1864e3c452aa9fe1e81e69d61ab8ded686ec3b106",
+      "variants": [
+        {
+          "reference": "Swiftgram 13.2 (361), arm64",
+          "size": 288,
+          "sha256": "1a4950949f14d9a5d68b7bf508b8a3167895e23c4dfcb6f380fce6664e60b5b5"
+        }
+      ]
     },
     "cancel": {
       "size": 52,

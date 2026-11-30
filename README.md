@@ -64,7 +64,7 @@ Releases include rootful, rootless and roothide DEBs and matching `.ipatch` file
 Install the DEB or build an IPA with `ipatch` as described below.
 Rust MTProto clients need a matching compatibility profile.
 
-Reference builds: Telegram 13.3 (37637) and Swiftgram 13.2
+Reference builds: Telegram 13.4 (37933) and Swiftgram 13.2
 (361, `app.swiftgram.ios`). Newer builds may need updated profiles or UI hooks.
 Privacy and message protection require the app's TLS1 v3 schema.
 
@@ -300,7 +300,7 @@ python3 generate_langs.py
 To update the typed policy views and test fixture from an original decrypted IPA:
 
 ```sh
-python3 Tools/update_telegram_api.py packages/Telegram_v13.3.ipa
+python3 Tools/update_telegram_api.py packages/Telegram_v13.4.ipa
 ```
 
 The fixture schema is stored in `Tests/Fixtures`; the tweak reads the installed

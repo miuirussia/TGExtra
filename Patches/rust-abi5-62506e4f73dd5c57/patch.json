@@ -32,7 +32,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 4640,
-                        "sha256": "bfb5b3f8fac9dacf5d2f132e16dfbbf591db0a481fc31f7e3703b708b027e24c"
+                        "sha256": "e21247e481c93554e201672d14530ffc51f0df192e6e72c2517f06cf72d34326"
                       }
                     }
                   }
@@ -80,7 +80,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 2120,
-                        "sha256": "85f39d5543f4065642973e3e07b176ca5b39c7afb0849aa035ac2b6c941903dd"
+                        "sha256": "15a96cd5bcfc551e1159a49695a55c082c7ac7aab34af895595c403be1acd5a3"
                       }
                     }
                   }
@@ -103,8 +103,8 @@
                     "function": {
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
-                        "size": 288,
-                        "sha256": "9afbedea365c842360499fa11126135d50ac90ec46695dc64fb9b7c28be92fd8"
+                        "size": 296,
+                        "sha256": "8d1aa99a9da12da9b256909b89e5b027760cdacea1573d34ab6aa44d759462e2"
                       }
                     }
                   }
@@ -137,7 +137,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 3532,
-                        "sha256": "4369d3eaa058bcbf84de1171bbb4d7d87fd48ea7f6bed3ff130e84f26faef951"
+                        "sha256": "2de443b18d45461af5e794cba8c31133034e4b4a61b125c301988228553f0ee1"
                       }
                     }
                   }
@@ -1340,7 +1340,7 @@
               ]
             }
           ],
-          "id": "rust-abi5-05aa23635162c8a8",
+          "id": "rust-abi5-62506e4f73dd5c57",
           "description": "Rust MTProto Bridge"
         }
       ]

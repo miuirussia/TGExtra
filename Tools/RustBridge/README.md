@@ -1,5 +1,7 @@
-The bridge targets C ABI 5 of TelegramMessenger/mtproto-engine, pinned by
-Telegram-iOS 1dd3e7f4ed to da4b2170210aab0430c4ff18c032991f3030cf45.
+The bridge targets C ABI 5 of TelegramMessenger/mtproto-engine. The initial ABI
+contract was reviewed at da4b2170210aab0430c4ff18c032991f3030cf45, pinned by
+Telegram-iOS 1dd3e7f4ed. Telegram 13.4's changed functions are reviewed from its
+decrypted binary; its exact source commit is not established.
 
 The offline generator identifies reviewed function bodies by normalized arm64
 instruction fingerprints, derives all addresses from the input Mach-O and checks
@@ -18,21 +20,30 @@ bundle IDs still constrain selection. Use `--patch-set-dir Patches` to include
 a profile in future GitHub releases. See [Patches/README.md](../../Patches/README.md)
 for engine requirements, validation and offline application.
 
-The current reviewed references are Telegram 13.3 (37637) and Swiftgram 13.2 (361,
+The current reviewed references are Telegram 13.4 (37933) and Swiftgram 13.2 (361,
 `app.swiftgram.ios`). Their 4640-byte `engineCreate` bodies have four link-time
 differences retained by the review fingerprint: stores at body offsets
 `0x11c4`, `0x11e0`, `0x11e8` and `0x11f0` use the relocated global's page offset
-`0x7e8` (Telegram) or `0x4b8` (Swiftgram).
+`0x8b8` (Telegram) or `0x4b8` (Swiftgram).
 Disassembly confirms that each store uses the same global as its preceding
-ADRP/load pair across a conditional branch. All other normalized instructions
-and reviewed Rust function fingerprints match between the clients.
-`abi5.json` retains Telegram 13.2.1's constructor (page offset `0xb8`) and
-Swiftgram's constructor as explicit reviewed variants; unknown
-hashes and multiple matching constructors remain rejected. Portable engine
-fingerprints stay conservative, so each client has a separate generated profile.
-Telegram 13.3 uses `rust-abi5-05aa23635162c8a8`; Swiftgram uses
-`rust-abi5-ae7e0daa38e10c2e`. The ABI, call counts and payload bytes are unchanged.
-The earlier Telegram 13.2.1 profile `rust-abi5-d6764f8847f9c835` is retained.
+ADRP/load pair across a conditional branch. All other normalized `engineCreate`
+instructions match between the clients.
+`abi5.json` retains Swiftgram's constructor as an explicit reviewed variant;
+unknown hashes and multiple matching constructors remain rejected. Portable
+engine fingerprints stay conservative, so each client has a separate profile.
+Telegram 13.4 uses `rust-abi5-62506e4f73dd5c57`; Swiftgram uses
+`rust-abi5-ae7e0daa38e10c2e`. Telegram 13.2.1 and 13.3 profiles and constructor
+fingerprints have been removed.
+
+Telegram 13.4's `send` grows from 288 to 296 bytes: it additionally extracts bit
+8 of the existing request flags at offset `0x18`. Request ID, body pointer,
+length, expected-response size and dependency remain at offsets `0`, `8`,
+`0x10`, `0x1c` and `0x20`; the function still takes engine, session and request
+in x0–x2 and copies the body before submission. Internal Rust command packing
+changes, while the external ABI, ownership and adapter payloads stay unchanged.
+The recognizer pins size and fingerprint together for each reviewed variant,
+retaining Swiftgram's 288-byte implementation. Runtime tests include bit 8 when
+checking preservation of request flags.
 
 Protected-forward recovery shares ForwardCopy's journal/transfer state machine.
 A request-service adapter sends its helpers through the active Rust session with

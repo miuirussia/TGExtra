@@ -66,6 +66,27 @@ class RustPatchTests(unittest.TestCase):
         original.ends.append(len(original.data))
         with self.assertRaises(ValueError): identify(original, original.profile)
 
+    def test_reviewed_variant_with_different_size(self):
+        original, variant = RelinkedCode(4096), RelinkedCode(4096)
+        variant.data += struct.pack('<I', 0xD503201F)
+        variant.ends[-1] += 4
+        start, end = variant.starts[-1], variant.ends[-1]
+        spec = original.profile['functions']['cancel']
+        spec['variants'] = [{'reference': 'Reviewed fork', 'size': 16,
+                             'sha256': variant.fingerprint(start, end)}]
+        self.assertEqual(identify(original, original.profile)['cancel'], start)
+        self.assertEqual(identify(variant, original.profile)['cancel'], start)
+        spec['variants'][0]['size'] = 12
+        with self.assertRaises(ValueError): identify(variant, original.profile)
+        spec['variants'][0]['size'] = 16
+        variant.data[-1] ^= 1
+        with self.assertRaises(ValueError): identify(variant, original.profile)
+        variant.data[-1] ^= 1
+        original.starts.append(len(original.data))
+        original.data += variant.data[start:end]
+        original.ends.append(len(original.data))
+        with self.assertRaises(ValueError): identify(original, original.profile)
+
     def test_fingerprints_preserve_semantic_offsets(self):
         getter = bytes.fromhex('000440f9')
         different_field = bytes.fromhex('000840f9')

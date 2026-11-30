@@ -75,9 +75,9 @@ NSDictionary *TGExtraTestRustReadContentsRequest(NSData *payload, NSString *acco
     void *engine = testEngine;
     NSCAssert(engine != NULL, @"The Rust bridge fixture must be initialized first");
     uint64_t session = scopedSession(engine, account ? [NSString stringWithFormat:@"/accounts/%@/network-stats", account] : nil);
-    TGERustRequest request = {700, {payload.bytes, payload.length}, 0x89, 1024, 17};
+    TGERustRequest request = {700, {payload.bytes, payload.length}, 0x189, 1024, 17};
     [TGExtraRustBridge send:engine session:session request:&request original:sendRequest];
-    NSCAssert(sentId == 700 && sentFlags == 0x89 && sentExpected == 1024 && sentAfter == 17, @"Content filtering preserves Rust scheduling metadata");
+    NSCAssert(sentId == 700 && sentFlags == 0x189 && sentExpected == 1024 && sentAfter == 17, @"Content filtering preserves Rust scheduling metadata");
     NSData *wire = sent;
     emit(session, 1, 700, serverResponse);
     NSData *result = received;
@@ -103,12 +103,12 @@ void TGExtraTestRustBridge(void) {
     testEngine = engine;
     uint64_t session = [TGExtraRustBridge sessionCreate:engine setup:NULL original:createSession];
     uint32_t online[] = {(uint32_t)kAccountUpdateOnlineStatus, 0xbc799737};
-    TGERustRequest request = {41, {(const uint8_t *)online, sizeof(online)}, 0x89, 1024, 17};
+    TGERustRequest request = {41, {(const uint8_t *)online, sizeof(online)}, 0x189, 1024, 17};
     [TGExtraRustBridge send:engine session:session request:&request original:sendRequest];
     uint32_t function;
     [sent getBytes:&function length:4];
     NSCAssert(function == 0x1fb33026 && sent.length == 4, @"Online activity must be replaced before Rust copies the request");
-    NSCAssert(sentId == 41 && sentFlags == 0x89 && sentExpected == 1024 && sentAfter == 17, @"Preserve request IDs, dependencies, flags and sizing");
+    NSCAssert(sentId == 41 && sentFlags == 0x189 && sentExpected == 1024 && sentAfter == 17, @"Preserve request IDs, dependencies, flags and sizing");
     NSCAssert(callbackCount == 0, @"Do not complete a request synchronously from send");
     uint32_t raw[] = {0x8e1a1775, 9};
     NSData *response = [NSData dataWithBytes:raw length:sizeof(raw)];

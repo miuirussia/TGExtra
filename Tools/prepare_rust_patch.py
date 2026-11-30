@@ -41,15 +41,18 @@ def thunk(start, target, selector, arguments, imports):
 
 def identify(macho, profile):
     specs = profile['functions']
-    lengths = {spec['size'] for spec in specs.values()}
+    reviewed = {name: [(spec['size'], spec['sha256'])] +
+                [(variant.get('size', spec['size']), variant['sha256'])
+                 for variant in spec.get('variants', [])]
+                for name, spec in specs.items()}
+    lengths = {size for variants in reviewed.values() for size, _ in variants}
     candidates = {name: [] for name in specs}
     for a, b in zip(macho.starts, macho.ends):
         if b-a not in lengths:
             continue
         digest = macho.fingerprint(a, b)
         for name, spec in specs.items():
-            reviewed = [spec['sha256']] + [variant['sha256'] for variant in spec.get('variants', [])]
-            if spec['size'] == b-a and digest in reviewed:
+            if (b-a, digest) in reviewed[name]:
                 off = macho.offset(a)
                 if 'exact' not in spec or macho.data[off:off+b-a].hex() == spec['exact']:
                     candidates[name].append(a)
