@@ -34,7 +34,7 @@ def fingerprint_image(words, offset=0x1000):
 
 class PortableRustTests(unittest.TestCase):
     def test_retired_telegram_constructors_are_rejected(self):
-        ipa = ROOT/'packages/Telegram_v13.4.ipa'
+        ipa = ROOT/'packages/Telegram_v13.5.ipa'
         if not ipa.is_file():
             self.skipTest('reference IPA is not present')
         reviewed = json.loads((ROOT/'Tools/RustBridge/abi5.json').read_text())
@@ -48,7 +48,8 @@ class PortableRustTests(unittest.TestCase):
         for page_offset, digest in (
                 (0x818, 'aa2c8495d646780475ec08fa4af1c4ce21af2da647a0e83307098ffb4e8c9de2'),
                 (0xb8, '27af086f4d8a2725b60345262508ccbafa1885dcb6352adbb08251006ecd3b09'),
-                (0x7e8, '7cbadc0cc50b295a08fe3c9c3015f6788dc984e69cab94ce919e3ed1d2e83a8a')):
+                (0x7e8, '7cbadc0cc50b295a08fe3c9c3015f6788dc984e69cab94ce919e3ed1d2e83a8a'),
+                (0x8b8, 'fa596f9e51cab1f1e79178352c97fd9d2d29d49a7c95fc12dd72bb136f4ce01b')):
             with self.subTest(page_offset=page_offset):
                 changed = bytearray(original)
                 for relative in (0x11c4, 0x11e0, 0x11e8, 0x11f0):
@@ -97,7 +98,7 @@ class PortableRustTests(unittest.TestCase):
                 inspect_runtime(archive.read(entry), reviewed)
 
     def test_reviewed_reference_clients_match_committed_profiles(self):
-        references = ('Telegram_v13.4.ipa', 'Swiftgram_v13.2.ipa')
+        references = ('Telegram_v13.5.ipa', 'Swiftgram_v13.2.ipa')
         images = [ROOT/'packages'/name for name in references if (ROOT/'packages'/name).is_file()]
         if not images:
             self.skipTest('reference IPAs are not present')

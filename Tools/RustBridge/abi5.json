@@ -1,6 +1,6 @@
 {
   "source": "TelegramMessenger/mtproto-engine C ABI 5 (initial contract: da4b2170210aab0430c4ff18c032991f3030cf45)",
-  "reference": "Telegram 13.4 (37933), arm64",
+  "reference": "Telegram 13.5 (37946), arm64",
   "functions": {
     "bufferData": {
       "size": 12,
@@ -22,7 +22,7 @@
     },
     "engineCreate": {
       "size": 4640,
-      "sha256": "fa596f9e51cab1f1e79178352c97fd9d2d29d49a7c95fc12dd72bb136f4ce01b",
+      "sha256": "630d6c894b4c4a5201d52651b0e1383bb2b62b8721cd5d63c673b1549da00cd0",
       "variants": [
         {
           "reference": "Swiftgram 13.2 (361), arm64",
