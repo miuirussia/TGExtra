@@ -121,6 +121,7 @@ static BOOL showProfileInfo = YES;
 + (id)sharedContext { return nil; }
 + (void)setSharedContext:(id)context {}
 + (NSNumber *)getPeerIdFromNode:(ASDisplayNode *)node { return node.fields[@"peerId"]; }
++ (NSNumber *)getDisplayedPeerIdFromNode:(id)node { return nil; }
 + (id)getTitleNodeFromNode:(id)node { return nil; }
 + (BOOL)isMutualContactFromNode:(id)node { return NO; }
 + (BOOL)shouldShowProfileInfoFromNode:(id)node { return showProfileInfo; }
