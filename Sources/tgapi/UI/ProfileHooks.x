@@ -61,7 +61,7 @@ static BOOL profileBadgeIntersectsControl(UIView *view, UIView *headerView, CGRe
     return NO;
 }
 
-static void placeProfileBadge(UILabel *badge, UIView *titleView, UIView *headerView, CGRect textFrame) {
+static void placeProfileBadge(UIView *badge, UIView *titleView, UIView *headerView, CGRect textFrame) {
     CGRect availableBounds = UIEdgeInsetsInsetRect(headerView.bounds, headerView.safeAreaInsets);
     availableBounds = CGRectInset(availableBounds, 8, 1);
     CGSize size = [titleView convertRect:badge.bounds toView:headerView].size;
@@ -81,6 +81,17 @@ static void placeProfileBadge(UILabel *badge, UIView *titleView, UIView *headerV
         [titleView bringSubviewToFront:badge];
         return;
     }
+}
+
+static UIImageView *newMutualContactIcon(void) {
+    UIImageView *icon = [UIImageView new];
+    icon.hidden = YES;
+    icon.tag = 9989;
+    icon.tintColor = UIColor.systemBlueColor;
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    icon.isAccessibilityElement = YES;
+    icon.accessibilityLabel = [TGExtraLocalization localizedStringForKey:@"PROFILE_MUTUAL_CONTACT"];
+    return icon;
 }
 
 static void updateProfileBadge(ASDisplayNode *headerNode, long long peerId) {
@@ -187,17 +198,27 @@ static void updateProfileV2Badge(UIView *headerView, NSUInteger refreshesRemaini
     BOOL owner = peerId == 5576711589 || peerId == 7846965839;
     NSNumber *ownId = core ? [TGExtraProfileBridge getOwnUserIdFromNode:core] : nil;
     NSString *prefix = owner ? @"👑 TGExtra Owner" : (ownId && peerId == ownId.longLongValue ? @"✨ TGExtra User" : nil);
+    BOOL mutual = core && [TGExtraProfileBridge isMutualContactFromNode:headerView];
     BOOL needsRefresh = NO;
     for (NSString *field in @[@"nameContent", @"titleLineLabel"]) {
         UIView *title = [TGExtraProfileBridge getStoredField:field fromNode:headerView];
         if (![title isKindOfClass:UIView.class]) continue;
         UILabel *badge = (UILabel *)[title viewWithTag:9988];
+        UIImageView *icon = (UIImageView *)[title viewWithTag:9989];
+        badge.hidden = YES;
+        icon.hidden = YES;
         if (!prefix) {
             [badge removeFromSuperview];
-            continue;
+            badge = nil;
         }
-        if (!badge) {
+        if (!mutual) {
+            [icon removeFromSuperview];
+            icon = nil;
+        }
+        if (!prefix && !mutual) continue;
+        if (prefix && !badge) {
             badge = [UILabel new];
+            badge.hidden = YES;
             badge.tag = 9988;
             badge.font = [UIFont boldSystemFontOfSize:10];
             badge.textColor = UIColor.whiteColor;
@@ -205,11 +226,24 @@ static void updateProfileV2Badge(UIView *headerView, NSUInteger refreshesRemaini
             badge.layer.masksToBounds = YES;
             [title addSubview:badge];
         }
-        badge.hidden = YES;
         badge.backgroundColor = owner ? [UIColor colorWithRed:1.0 green:0.75 blue:0.0 alpha:1.0] :
             [UIColor colorWithRed:0.0 green:0.5 blue:1.0 alpha:1.0];
         badge.text = [NSString stringWithFormat:@" %@ ", prefix];
         [badge sizeToFit];
+        if (mutual) {
+            if (!icon) {
+                icon = newMutualContactIcon();
+                [title addSubview:icon];
+            }
+            BOOL expanded = [field isEqualToString:@"nameContent"];
+            NSArray *labels = expanded ? [TGExtraProfileBridge getStoredField:@"nameLabels" fromNode:headerView] : nil;
+            UIView *label = expanded ? labels.lastObject : title;
+            UIFont *font = label ? [TGExtraProfileBridge getStoredField:@"font" fromNode:label] : nil;
+            if (![font isKindOfClass:UIFont.class]) font = [UIFont systemFontOfSize:expanded ? 28 : 17 weight:UIFontWeightSemibold];
+            icon.image = [UIImage systemImageNamed:@"person.2.fill" withConfiguration:
+                [UIImageSymbolConfiguration configurationWithFont:font scale:UIImageSymbolScaleSmall]];
+            [icon sizeToFit];
+        }
         if (CGRectIsEmpty(title.bounds)) continue;
         BOOL geometryIsMoving = profileV2GeometryIsMoving(title, screen);
         CGRect occupied = [title convertRect:title.bounds toView:screen];
@@ -231,7 +265,11 @@ static void updateProfileV2Badge(UIView *headerView, NSUInteger refreshesRemaini
             continue;
         }
         // Each title carries its badge through V2's native scroll, photo and crossfade animations.
-        placeProfileBadge(badge, title, screen, occupied);
+        if (icon) {
+            placeProfileBadge(icon, title, screen, occupied);
+            if (!icon.hidden) occupied = CGRectUnion(occupied, [icon convertRect:icon.bounds toView:screen]);
+        }
+        if (badge) placeProfileBadge(badge, title, screen, occupied);
     }
     // At most one weak retry at a time, for up to three seconds after a layout. No permanent animation observer.
     if (needsRefresh && refreshesRemaining && !objc_getAssociatedObject(headerView, &profileV2BadgeRefreshKey)) {
@@ -258,13 +296,7 @@ static void updateMutualContactIcon(ASDisplayNode *headerNode) {
     ASDisplayNode *title = visibleProfileTitleNode(titleRoot, headerView);
     if (!title) return;
     if (!icon) {
-        icon = [UIImageView new];
-        icon.hidden = YES;
-        icon.tag = 9989;
-        icon.tintColor = UIColor.systemBlueColor;
-        icon.contentMode = UIViewContentModeScaleAspectFit;
-        icon.isAccessibilityElement = YES;
-        icon.accessibilityLabel = [TGExtraLocalization localizedStringForKey:@"PROFILE_MUTUAL_CONTACT"];
+        icon = newMutualContactIcon();
     }
     NSAttributedString *text = [TGExtraProfileBridge getStoredField:@"attributedText" fromNode:title];
     UIFont *font = text.length ? [text attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL] : nil;

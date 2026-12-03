@@ -6,7 +6,10 @@ enum PeerInfoStore {
     static func ownUserId(for account: String) -> NSNumber? { nil }
 }
 enum RenderedMessageReader {
-    static func peerKey(fromPeerId value: Any) -> Int64? { nil }
+    static func peerKey(fromPeerId value: Any) -> Int64? {
+        guard let id = value as? PeerID, id.namespace == 0 else { return nil }
+        return id.id
+    }
 }
 
 private struct Account {
@@ -16,7 +19,16 @@ private struct Account {
 private final class Context {
     var account = Account(basePath: "/accounts/account-42", peerId: 42)
 }
-private struct Peer { let id: Int64 }
+private struct PeerID { var namespace: Int32 = 0; let id: Int64 }
+private struct Peer {
+    let id: PeerID
+    struct Flags { let rawValue: Int32 }
+    let flags: Flags
+    init(id: Int64, flags: Int32 = 0, namespace: Int32 = 0) {
+        self.id = PeerID(namespace: namespace, id: id)
+        self.flags = Flags(rawValue: flags)
+    }
+}
 private final class Component { var view: UIView? }
 
 final class ProfileHeaderView: UIView {
@@ -48,6 +60,8 @@ final class ProfileHeaderView: UIView {
     }
     var nameBadge: UILabel? { nameContent.viewWithTag(9988) as? UILabel }
     var titleBadge: UILabel? { titleLineLabel.viewWithTag(9988) as? UILabel }
+    var nameMutual: UIImageView? { nameContent.viewWithTag(9989) as? UIImageView }
+    var titleMutual: UIImageView? { titleLineLabel.viewWithTag(9989) as? UIImageView }
     func scaleName(_ scale: CGFloat) { nameContent.transform = CGAffineTransform(scaleX: scale, y: scale) }
     func showCompactTitle() { nameContent.alpha = 0; titleLineLabel.alpha = 1 }
     func restoreName() { nameContent.alpha = 1; titleLineLabel.alpha = 0 }
@@ -288,3 +302,70 @@ precondition(releasedHeader == nil, "The pending refresh must not retain a dismi
 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
 print("PASS Profile V2 geometry refresh: fresh source-account identity and weak header lifetime")
 print("PASS Profile V2 badge: real Swift fields, own/owner identity, accounts, both titles, status, scroll, controls and reuse")
+
+let mutualScreen = ProfileScreenComponent.View(frame: screen.frame)
+let mutualHeader = mutualScreen.core.headerView
+controller.view.addSubview(mutualScreen)
+mutualHeader.softCopyPeer = Peer(id: 43, flags: 1 << 7)
+mutualHeader.layoutSubviews()
+precondition(mutualHeader.nameMutual != nil && mutualHeader.titleMutual != nil,
+             "Mutual contacts receive icons in both V2 title states without a TGExtra badge")
+let nameMutual = mutualHeader.nameMutual!
+let titleMutual = mutualHeader.titleMutual!
+precondition(!nameMutual.isHidden && !titleMutual.isHidden && nameMutual.image != nil)
+precondition(nameMutual.isAccessibilityElement && nameMutual.accessibilityLabel == "PROFILE_MUTUAL_CONTACT")
+let mutualStatus = mutualHeader.addStatus()
+mutualHeader.layoutSubviews()
+precondition(frame(nameMutual, in: mutualScreen).minX >= frame(mutualStatus, in: mutualScreen).maxX + 6,
+             "The V2 mutual icon clears native status marks")
+let mutualBefore = frame(nameMutual, in: mutualScreen)
+mutualHeader.nameContainer.center.y -= 40
+precondition(abs(frame(nameMutual, in: mutualScreen).minY - mutualBefore.minY + 40) < 0.001)
+mutualHeader.showCompactTitle()
+precondition(nameMutual.superview?.alpha == 0 && titleMutual.superview?.alpha == 1,
+             "Mutual icons follow the native title crossfade without a layout")
+mutualHeader.titleLineLabel.clipsToBounds = true
+mutualHeader.layoutSubviews()
+precondition(titleMutual.isHidden, "Clipped compact titles cannot expose an incomplete mutual icon")
+mutualHeader.titleLineLabel.clipsToBounds = false
+mutualHeader.restoreName()
+mutualStatus.isHidden = true
+mutualHeader.layoutSubviews()
+let mutualControl = UIButton(frame: frame(nameMutual, in: mutualScreen))
+controller.view.addSubview(mutualControl)
+mutualHeader.layoutSubviews()
+precondition(nameMutual.isHidden || !frame(nameMutual, in: controller.view).intersects(mutualControl.frame),
+             "Mutual icons avoid the controller's navigation controls")
+mutualControl.removeFromSuperview()
+mutualHeader.softCopyPeer = Peer(id: 5_576_711_589, flags: 1 << 7)
+mutualHeader.layoutSubviews()
+precondition(!nameMutual.isHidden && mutualHeader.nameBadge?.isHidden == false &&
+             !frame(nameMutual, in: mutualScreen).intersects(frame(mutualHeader.nameBadge!, in: mutualScreen)),
+             "Mutual and owner badges coexist without overlap")
+mutualHeader.softCopyPeer = Peer(id: 43, flags: 1 << 7)
+mutualHeader.nameContainer.layer.add(group, forKey: "mutual-geometry")
+mutualHeader.layoutSubviews()
+precondition(nameMutual.isHidden && titleMutual.isHidden, "Mutual icons hide during baked geometry changes")
+mutualHeader.nameContainer.layer.removeAllAnimations()
+RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.25))
+precondition(!nameMutual.isHidden && !titleMutual.isHidden,
+             "The bounded refresh restores mutual icons even without a TGExtra badge")
+mutualHeader.widenName(377)
+mutualHeader.layoutSubviews()
+precondition(nameMutual.isHidden, "Long names cannot place a mutual icon outside the viewport")
+mutualHeader.widenName(80)
+mutualHeader.nameContainer.frame.origin.x = 150
+mutualScreen.core.peer = Peer(id: 42, flags: 1 << 7)
+for displayedPeer: Peer? in [Peer(id: 43), Peer(id: 43, flags: 1 << 7, namespace: 2), nil] {
+    mutualHeader.softCopyPeer = displayedPeer
+    mutualHeader.layoutSubviews()
+    precondition(mutualHeader.nameMutual == nil && mutualHeader.titleMutual == nil,
+                 "Only the displayed user's current mutual flag can supply V2 icons")
+}
+mutualHeader.softCopyPeer = Peer(id: 43, flags: 1 << 7)
+mutualHeader.layoutSubviews()
+mutualHeader.removeFromSuperview()
+mutualHeader.layoutSubviews()
+precondition(mutualHeader.nameMutual == nil && mutualHeader.titleMutual == nil,
+             "Detached V2 headers clear mutual icons")
+print("PASS Profile V2 mutual contacts: both titles, status, scroll, controls, owner, geometry refresh and reuse")

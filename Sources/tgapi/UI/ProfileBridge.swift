@@ -9,7 +9,8 @@ final class ProfileBridge: NSObject {
     }
 
     @objc static func isMutualContactFromNode(_ node: Any) -> Bool {
-        guard let peer = HostValueReader.storedField("peer", in: node) else { return false }
+        guard let peer = HostValueReader.storedField("softCopyPeer", in: node)
+            ?? HostValueReader.storedField("peer", in: node) else { return false }
         return mutualContact(in: peer, depth: 0)
     }
 
