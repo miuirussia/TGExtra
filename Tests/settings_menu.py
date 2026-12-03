@@ -312,6 +312,28 @@ int main(void) { @autoreleasepool {
     root.parentNode = nil;
     size = TGExtraSettingsContentSize(scroll, CGSizeMake(390, 1100));
     NSCAssert(button.hidden && size.height == 1100 && support.view.frame.origin.y == 900, @"Unrelated screens restore layout and have no tweak entry");
+    Class cardClass = objc_allocateClassPair(UIView.class, "TelegramUI.ProfileInfoCardView", 0);
+    objc_registerClassPair(cardClass);
+    UIView *v2Card = [[cardClass alloc] initWithFrame:CGRectMake(0, 0, 358, 52)];
+    UIView *v2Row = [[UIView alloc] initWithFrame:v2Card.bounds];
+    [v2Card addSubview:v2Row];
+    CAGradientLayer *v2Fill = [CAGradientLayer layer];
+    v2Fill.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor];
+    [v2Card.layer addSublayer:v2Fill];
+    TGExtraSettingsButton *v2Button = [[TGExtraSettingsButton alloc] initWithFrame:v2Row.bounds];
+    [v2Button matchSettingsV2Row:v2Row];
+    [v2Button layoutIfNeeded];
+    NSCAssert(v2Button.overrideUserInterfaceStyle == UIUserInterfaceStyleDark &&
+              [v2Button.backgroundColor isEqual:UIColor.blackColor] && v2Button.layer.cornerRadius == 26,
+              @"Settings V2 inherits the native card surface and radius");
+    NSCAssert(v2Button.titleLabel.frame.origin.x == 61 && v2Button.iconTile.frame.size.width == 30,
+              @"Settings V2 aligns its title and icon with disclosure rows");
+    [v2Button joinSettingsV2Card:v2Card];
+    NSCAssert(!v2Button.topSeparator.hidden && v2Button.layer.maskedCorners == 12 && v2Fill.maskedCorners == 3,
+              @"Settings V2 continues Swiftgram's card with a separator and native outer corners");
+    [v2Button matchSettingsV2Row:v2Row];
+    NSCAssert(v2Button.topSeparator.hidden && v2Button.layer.maskedCorners == 15,
+              @"Ordinary Telegram restores a separate Settings V2 card");
     ASDisplayNode *profileScreen = node(@"TelegramUI.PeerInfoScreenNode", CGRectMake(0, 0, 390, 1100));
     children(profileScreen, @[root]);
     ASDisplayNode *info = node(@"TelegramUI.PeerInfoScreenItemSectionContainerNode", CGRectMake(16, 300, 358, 120));

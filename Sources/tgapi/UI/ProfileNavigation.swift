@@ -76,30 +76,96 @@ final class ProfileNavigation: NSObject {
             reject("native lookup exports unavailable")
             return
         }
-        guard let interaction = HostValueReader.storedField("_interaction", in: node),
-              let action = HostValueReader.storedField("openPeerInfo", in: interaction) else {
-            reject("native profile action missing")
-            return
+        let context: Any
+        let samplePeer: Any
+        let openProfile: (UnsafeRawPointer) -> Bool
+        if String(reflecting: type(of: node)).hasSuffix(".SettingsScreenComponent.View") {
+            guard let core = HostValueReader.storedField("core", in: node),
+                  let wrappedContext = HostValueReader.storedField("context", in: core),
+                  let peer = HostValueReader.storedField("peer", in: core) else {
+                reject("source Settings V2 data unavailable")
+                return
+            }
+            context = HostValueReader.unwrapOptional(wrappedContext)
+            samplePeer = peer
+            guard String(reflecting: type(of: context)) == "TelegramUI.AccountContextImpl",
+                  let shared = HostValueReader.storedField("sharedContextImpl", in: context),
+                  String(reflecting: type(of: shared)) == "TelegramUI.SharedAccountContextImpl",
+                  settingsNavigationAvailable(context: context) else {
+                reject("native Settings V2 profile navigation unavailable or incompatible")
+                return
+            }
+            guard let source = sourceController(for: node), let navigation = navigationController(for: node) else {
+                reject("source navigation controller unavailable")
+                return
+            }
+            openProfile = { peer in
+                guard settingsSourceIsCurrent(node, context: context, source: source, navigation: navigation) else {
+                    TGExtraLogProfileFailure(peerId.int64Value, "source Settings V2 account or navigation changed")
+                    return false
+                }
+                let request = ProfilePushRequest { controller in
+                    guard settingsSourceIsCurrent(node, context: context, source: source, navigation: navigation) else { return }
+                    TGExtraPushProfileController(Unmanaged.passUnretained(source).toOpaque(),
+                        Unmanaged.passUnretained(controller).toOpaque())
+                }
+                withExtendedLifetime((context, shared, node, request)) {
+                    TGExtraOpenSettingsProfile(Unmanaged.passUnretained(context as AnyObject).toOpaque(),
+                        unsafeBitCast(type(of: context), to: UnsafeRawPointer.self),
+                        Unmanaged.passUnretained(shared as AnyObject).toOpaque(),
+                        Unmanaged.passUnretained(source).toOpaque(), peer,
+                        Unmanaged.passUnretained(request).toOpaque())
+                }
+                // The native host may push asynchronously after loading Profile V2.
+                return true
+            }
+        } else {
+            guard let interaction = HostValueReader.storedField("_interaction", in: node),
+                  let action = HostValueReader.storedField("openPeerInfo", in: interaction) else {
+                reject("native profile action missing")
+                return
+            }
+            let signature = String(reflecting: type(of: action))
+            guard signature == "(TelegramCore.EnginePeer, Swift.Bool) -> ()" else {
+                reject("unsupported native profile action signature: \(signature)")
+                return
+            }
+            guard let data = HostValueReader.storedField("data", in: node),
+                  let peer = HostValueReader.storedField("peer", in: data) else {
+                reject("source peer data unavailable")
+                return
+            }
+            guard let sourceContext = HostValueReader.storedField("context", in: node) else {
+                reject("source account Postbox unavailable or incompatible")
+                return
+            }
+            context = sourceContext
+            samplePeer = peer
+            guard let navigation = navigationController(for: node) else {
+                reject("source navigation controller unavailable")
+                return
+            }
+            let open = nativeActionWords(action)
+            openProfile = { peer in
+                guard let previous = (navigation.value(forKey: "viewControllers") as? [NSObject])?.last else {
+                    TGExtraLogProfileFailure(peerId.int64Value, "navigation stack unavailable")
+                    return false
+                }
+                withExtendedLifetime((node, action)) {
+                    TGExtraInvokeProfileAction(open.function, open.context, peer)
+                }
+                let current = (navigation.value(forKey: "viewControllers") as? [NSObject])?.last
+                let opened = current != nil && current !== previous
+                if !opened {
+                    TGExtraLogProfileFailure(peerId.int64Value, "native profile action did not open a controller")
+                }
+                return opened
+            }
         }
-        let signature = String(reflecting: type(of: action))
-        guard signature == "(TelegramCore.EnginePeer, Swift.Bool) -> ()" else {
-            reject("unsupported native profile action signature: \(signature)")
-            return
-        }
-        guard let data = HostValueReader.storedField("data", in: node),
-              let samplePeer = HostValueReader.storedField("peer", in: data) else {
-            reject("source peer data unavailable")
-            return
-        }
-        guard let context = HostValueReader.storedField("context", in: node),
-              let account = HostValueReader.storedField("account", in: context),
+        guard let account = HostValueReader.storedField("account", in: context),
               let postbox = HostValueReader.storedField("postbox", in: account),
               String(reflecting: type(of: postbox)) == "Postbox.Postbox" else {
             reject("source account Postbox unavailable or incompatible")
-            return
-        }
-        guard let navigation = navigationController(for: node) else {
-            reject("source navigation controller unavailable")
             return
         }
         let sample = HostValueReader.unwrapOptional(samplePeer)
@@ -108,7 +174,6 @@ final class ProfileNavigation: NSObject {
             reject("unsupported native peer or PeerId layout")
             return
         }
-        let open = nativeActionWords(action)
         let forceServerLookup = UserDefaults.standard.bool(forKey: "TGExtraForceProfileServerLookup")
 
         func load<Peer>(_: Peer.Type) {
@@ -155,21 +220,7 @@ final class ProfileNavigation: NSObject {
                             return
                         }
                         completion {
-                            guard let previous = (navigation.value(forKey: "viewControllers") as? [NSObject])?.last else {
-                                TGExtraLogProfileFailure(peerId.int64Value, "navigation stack unavailable")
-                                return false
-                            }
-                            withExtendedLifetime((node, action)) {
-                                withUnsafePointer(to: peer) {
-                                    TGExtraInvokeProfileAction(open.function, open.context, $0)
-                                }
-                            }
-                            let current = (navigation.value(forKey: "viewControllers") as? [NSObject])?.last
-                            let opened = current != nil && current !== previous
-                            if !opened {
-                                TGExtraLogProfileFailure(peerId.int64Value, "native profile action did not open a controller")
-                            }
-                            return opened
+                            withUnsafePointer(to: peer) { openProfile($0) }
                         }
                     }
                 }
@@ -229,13 +280,33 @@ final class ProfileNavigation: NSObject {
         return idSize == 16 && namespaceSize == 4 && valueSize == 8
     }
 
+    private static func sourceController(for node: Any) -> NSObject? {
+        guard let value = HostValueReader.storedField("controller", in: node) else { return nil }
+        return HostValueReader.unwrapOptional(value) as? NSObject
+    }
+
     private static func navigationController(for node: Any) -> NSObject? {
-        guard let value = HostValueReader.storedField("controller", in: node),
-              let controller = HostValueReader.unwrapOptional(value) as? NSObject,
+        guard let controller = sourceController(for: node),
               controller.responds(to: NSSelectorFromString("navigationController")),
               let navigation = controller.value(forKey: "navigationController") as? NSObject,
               navigation.responds(to: NSSelectorFromString("viewControllers")) else { return nil }
         return navigation
+    }
+
+    private static func settingsNavigationAvailable(context: Any) -> Bool {
+        guard let mode = _typeByName("14AccountContext22PeerInfoControllerModeO") else { return false }
+        func compatible<Mode>(_: Mode.Type) -> Bool {
+            MemoryLayout<Mode>.size == 37 && MemoryLayout<Mode>.alignment == 8
+        }
+        return _openExistential(mode, do: compatible) && TGExtraSettingsProfileNavigationAvailable(
+            unsafeBitCast(type(of: context), to: UnsafeRawPointer.self))
+    }
+
+    private static func settingsSourceIsCurrent(_ node: Any, context: Any, source: NSObject, navigation: NSObject) -> Bool {
+        guard let core = HostValueReader.storedField("core", in: node),
+              let current = HostValueReader.storedField("context", in: core) else { return false }
+        return HostValueReader.unwrapOptional(current) as AnyObject === context as AnyObject &&
+            sourceController(for: node) === source && navigationController(for: node) === navigation
     }
 
     private struct NativeActionWords {
@@ -287,4 +358,15 @@ func profileRefreshFinished(_ context: UnsafeMutableRawPointer, _ success: Bool)
 @_cdecl("TGExtraProfileLookupBody")
 func profileLookupBody(_ context: UnsafeMutableRawPointer, _ transaction: UnsafeMutableRawPointer) {
     Unmanaged<ProfileLookupRequest>.fromOpaque(context).takeUnretainedValue().body(transaction)
+}
+
+private final class ProfilePushRequest {
+    let push: (NSObject) -> Void
+    init(push: @escaping (NSObject) -> Void) { self.push = push }
+}
+
+@_cdecl("TGExtraSettingsProfilePush")
+func settingsProfilePush(_ request: UnsafeMutableRawPointer, _ controller: UnsafeMutableRawPointer) {
+    Unmanaged<ProfilePushRequest>.fromOpaque(request).takeUnretainedValue().push(
+        Unmanaged<NSObject>.fromOpaque(controller).takeUnretainedValue())
 }

@@ -28,6 +28,10 @@ BOOL TGExtraProfileRefreshAvailable(void);
 void *TGExtraRefreshProfilePeer(void *engine, int64_t userId, int64_t accessHash, void *context);
 void TGExtraDisposeProfileRefresh(void *token);
 void TGExtraInvokeProfileAction(const void *function, const void *context, const void *peer);
+BOOL TGExtraSettingsProfileNavigationAvailable(const void *contextMetadata);
+void TGExtraOpenSettingsProfile(void *context, const void *contextMetadata, void *sharedContext,
+                               void *source, const void *peer, void *request);
+void TGExtraPushProfileController(void *source, void *controller);
 NSString *TGExtraRustCompatibilityStatus(void);
 NSDictionary<NSString *, NSString *> *TGExtraInstalledHookStatuses(void);
 

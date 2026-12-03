@@ -14,6 +14,7 @@ public final class TelegramUser: Peer {
     }
 }
 public enum EnginePeer {
+    public typealias Id = PeerId
     case user(TelegramUser)
     case legacyGroup(TelegramUser)
     case channel(TelegramUser)
@@ -32,6 +33,13 @@ public enum EnginePeer {
         }
     }
 }
+
+public struct EngineMessage {
+    public struct Id { public let peerId: PeerId; public let namespace: Int32; public let id: Int32 }
+    public struct Index { public let id: Id; public let timestamp: Int32 }
+}
+public final class ChatReplyThreadMessage {}
+public final class PeerInvitationImportersContext {}
 
 public enum PeerReference {
     case user(id: Int64, accessHash: Int64)

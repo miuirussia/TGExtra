@@ -1,6 +1,7 @@
 #import "include/Tweak.h"
 #import "../tgapi/Logger/Logger.h"
 #include <dlfcn.h>
+#include <string.h>
 
 typedef struct { void *object; const void *witness; } TGExtraClassExistential;
 typedef void * __attribute__((swiftcall)) (*TransactionFunction)(BOOL, BOOL, void *, void *, uintptr_t, uintptr_t, intptr_t, const void *, void * __attribute__((swift_context)));
@@ -12,9 +13,33 @@ typedef void * __attribute__((swiftcall)) (*GetterFunction)(void * __attribute__
 typedef void * __attribute__((swiftcall)) (*RefreshFunction)(int64_t, int64_t, uint8_t, void * __attribute__((swift_context)));
 typedef void __attribute__((swiftcall)) (*SetDisposableFunction)(void *, const void *, void * __attribute__((swift_context)));
 typedef void __attribute__((swiftcall)) (*DisposeFunction)(void * __attribute__((swift_context)));
+typedef const void *(*ConformanceFunction)(const void *, const void *);
+typedef const char * __attribute__((swiftcall)) (*EnumCaseNameFunction)(const void *, const void *);
+typedef void __attribute__((swiftcall)) (*PushProfileFunction)(void *, const void *, uintptr_t, uintptr_t,
+    uintptr_t, const void *, bool, bool, void *, void *, void *, void *, void * __attribute__((swift_context)));
+typedef void __attribute__((swiftcall)) (*PushControllerFunction)(void *, void * __attribute__((swift_context)));
+
+static const char *settingsProfileSymbol = "$s10TelegramUI24SharedAccountContextImplC22pushPeerInfoController7context23updatedPresentationData4peer4mode23avatarInitiallyExpanded8fromChat08requestsE06source0G0y0dE0AN_p_0amN00mN0C7initial_14SwiftSignalKit0Z0CyAqS7NoErrorOG6signaltSg0A4Core06EngineH0OAN0hiJ4ModeOS2bA_0h19InvitationImportersE0CSg7Display04ViewJ0CSgyA9_ctF";
+static const char *pushControllerSymbol = "$s7Display14ViewControllerC4pushyyACF";
+
+// PeerInfoControllerMode.generic: an empty payload and tag eight. Swift checks
+// the native mode's size/alignment before this bridge; verify its case name too.
+typedef struct { uint8_t bytes[40]; } __attribute__((aligned(8))) TGExtraProfileMode;
+static TGExtraProfileMode genericProfileMode(void) {
+    TGExtraProfileMode mode = {0};
+    mode.bytes[36] = 8;
+    return mode;
+}
+
+static const void *accountContextWitness(const void *metadata) {
+    ConformanceFunction conforms = dlsym(RTLD_DEFAULT, "swift_conformsToProtocol");
+    const void *descriptor = dlsym(RTLD_DEFAULT, "$s14AccountContextAAMp");
+    return conforms && descriptor ? conforms(metadata, descriptor) : NULL;
+}
 
 extern void TGExtraProfileLookupBody(void *context, void *transaction);
 extern void TGExtraProfileRefreshFinished(void *context, BOOL success);
+extern void TGExtraSettingsProfilePush(void *request, void *controller);
 
 void TGExtraLogProfileFailure(int64_t userId, NSString *reason) {
     customLog(@"Ghost profile: open failed peer=%lld reason=%@", (long long)userId, reason);
@@ -109,4 +134,33 @@ void TGExtraDisposeProfileRefresh(void *token) {
 void TGExtraInvokeProfileAction(const void *function, const void *context, const void *peer) {
     ProfileActionFunction action = (ProfileActionFunction)function;
     action(*(const uintptr_t *)peer, false, (void *)context);
+}
+
+BOOL TGExtraSettingsProfileNavigationAvailable(const void *contextMetadata) {
+    EnumCaseNameFunction caseName = dlsym(RTLD_DEFAULT, "swift_EnumCaseName");
+    const void *modeMetadata = dlsym(RTLD_DEFAULT, "$s14AccountContext22PeerInfoControllerModeON");
+    if (!caseName || !modeMetadata || !accountContextWitness(contextMetadata) ||
+        !dlsym(RTLD_DEFAULT, settingsProfileSymbol) || !dlsym(RTLD_DEFAULT, pushControllerSymbol)) return NO;
+    TGExtraProfileMode mode = genericProfileMode();
+    const char *name = caseName(&mode, modeMetadata);
+    return name && strcmp(name, "generic") == 0;
+}
+
+static void __attribute__((swiftcall)) settingsProfilePush(void *controller, void *request __attribute__((swift_context))) {
+    TGExtraSettingsProfilePush(request, controller);
+}
+
+void TGExtraOpenSettingsProfile(void *context, const void *contextMetadata, void *sharedContext,
+                               void *source, const void *peer, void *request) {
+    PushProfileFunction open = dlsym(RTLD_DEFAULT, settingsProfileSymbol);
+    TGExtraProfileMode mode = genericProfileMode();
+    // The host retains the native Swift request as its escaping push closure's
+    // context, including while Profile V2 awaits local data.
+    open(context, accountContextWitness(contextMetadata), 0, 0, *(const uintptr_t *)peer,
+         &mode, false, false, NULL, source, settingsProfilePush, request, sharedContext);
+}
+
+void TGExtraPushProfileController(void *source, void *controller) {
+    PushControllerFunction push = dlsym(RTLD_DEFAULT, pushControllerSymbol);
+    push(controller, source);
 }

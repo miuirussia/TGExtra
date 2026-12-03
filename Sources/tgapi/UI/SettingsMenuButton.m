@@ -145,6 +145,42 @@ static UIUserInterfaceStyle TGExtraSettingsStyleForBackground(UIColor *backgroun
     self.joinedMask = nil;
     self.originalMask = nil;
 }
+- (void)matchSettingsV2Row:(UIView *)row {
+    self.topSeparator.hidden = YES;
+    self.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+    CGFloat width = row.bounds.size.width;
+    CGFloat height = row.bounds.size.height;
+    self.referenceTitleFrame = CGRectMake(61.0, 0.0, 0.0, 0.0);
+    self.referenceIconFrame = CGRectMake(16.0, (height - 30.0) / 2.0, 30.0, 30.0);
+    self.referenceArrowFrame = CGRectMake(width - 31.0, (height - 24.0) / 2.0, 24.0, 24.0);
+    self.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    self.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    for (UIView *view = row; view; view = view.superview) {
+        if (![NSStringFromClass(view.class) hasSuffix:@".ProfileInfoCardView"]) continue;
+        for (CALayer *layer in view.layer.sublayers) {
+            if ([layer isKindOfClass:CAGradientLayer.class]) {
+                id color = ((CAGradientLayer *)layer).colors.firstObject;
+                if (color) self.backgroundColor = [UIColor colorWithCGColor:(__bridge CGColorRef)color];
+                break;
+            }
+        }
+        break;
+    }
+    self.overrideUserInterfaceStyle = TGExtraSettingsStyleForBackground(self.backgroundColor, row.traitCollection);
+    self.layer.cornerRadius = 26.0;
+    [self setNeedsLayout];
+}
+- (void)joinSettingsV2Card:(UIView *)card {
+    self.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+    self.topSeparator.hidden = NO;
+    self.topSeparator.backgroundColor = UIColor.separatorColor;
+    for (CALayer *layer in card.layer.sublayers) {
+        if ([layer isKindOfClass:CAGradientLayer.class]) {
+            layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+            break;
+        }
+    }
+}
 - (void)joinSwiftgramRow:(ASDisplayNode *)row {
     self.layer.maskedCorners = kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
     self.topSeparator.hidden = NO;

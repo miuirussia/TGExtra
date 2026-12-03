@@ -34,9 +34,11 @@ with tempfile.TemporaryDirectory(prefix='tgextra-profile-navigation-') as direct
     missing.write_text('''#import "Tweak.h"
 void TGExtraProfileLookupBody(void *context, void *transaction) {}
 void TGExtraProfileRefreshFinished(void *context, BOOL success) {}
+void TGExtraSettingsProfilePush(void *request, void *controller) {}
 int main(void) {
     NSCAssert(!TGExtraProfileLookupAvailable(), @"Missing host exports must disable the native bridge");
     NSCAssert(!TGExtraProfileRefreshAvailable(), @"Missing remote lookup exports must disable recovery");
+    NSCAssert(!TGExtraSettingsProfileNavigationAvailable(NULL), @"Missing Settings V2 exports must disable navigation");
     puts("PASS missing native profile exports are handled safely");
 }
 ''')
