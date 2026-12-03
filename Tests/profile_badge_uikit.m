@@ -52,6 +52,7 @@ void TGExtraUpdateGhostExceptionButton(ASDisplayNode *node, long long peerId) { 
 + (id)sharedContext { return nil; }
 + (void)setSharedContext:(id)context {}
 + (NSNumber *)getPeerIdFromNode:(PeerInfoHeaderNode *)node { return node.peer; }
++ (NSNumber *)getDisplayedPeerIdFromNode:(id)node { return nil; }
 + (id)getTitleNodeFromNode:(PeerInfoHeaderNode *)node { return node.titleNode; }
 + (BOOL)isMutualContactFromNode:(PeerInfoHeaderNode *)node { return node.mutual; }
 + (BOOL)shouldShowProfileInfoFromNode:(id)node { return YES; }

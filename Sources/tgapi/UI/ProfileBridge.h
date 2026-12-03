@@ -3,6 +3,7 @@
 @interface TGExtraProfileBridge : NSObject
 @property(class, nonatomic, weak) id sharedContext;
 + (NSNumber *)getPeerIdFromNode:(id)node;
++ (NSNumber *)getDisplayedPeerIdFromNode:(id)node;
 + (id)getTitleNodeFromNode:(id)node;
 + (BOOL)isMutualContactFromNode:(id)node;
 + (id)getInfoSectionFromNode:(id)node;

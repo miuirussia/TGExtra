@@ -102,6 +102,11 @@ final class ProfileBridge: NSObject {
         return NSString(string: out.isEmpty ? "(no peer-ish members)" : out.joined(separator: " | "))
     }
 
+    @objc static func getDisplayedPeerIdFromNode(_ node: Any) -> NSNumber? {
+        guard let peer = HostValueReader.storedField("softCopyPeer", in: node) else { return nil }
+        return extractId(fromPeer: peer)
+    }
+
     @objc static func getPeerIdFromNode(_ node: Any) -> NSNumber? {
         if sharedContext == nil, let obj = node as? NSObject {
             if obj.responds(to: NSSelectorFromString("context")), let ctx = obj.value(forKey: "context") {

@@ -61,6 +61,28 @@ static BOOL profileBadgeIntersectsControl(UIView *view, UIView *headerView, CGRe
     return NO;
 }
 
+static void placeProfileBadge(UILabel *badge, UIView *titleView, UIView *headerView, CGRect textFrame) {
+    CGRect availableBounds = UIEdgeInsetsInsetRect(headerView.bounds, headerView.safeAreaInsets);
+    availableBounds = CGRectInset(availableBounds, 8, 1);
+    CGSize size = [titleView convertRect:badge.bounds toView:headerView].size;
+    CGFloat y = CGRectGetMidY(textFrame) - size.height / 2.0;
+    CGRect candidates[] = {
+        CGRectMake(CGRectGetMaxX(textFrame) + 6, y, size.width, size.height),
+        CGRectMake(CGRectGetMinX(textFrame) - 6 - size.width, y, size.width, size.height)
+    };
+    badge.hidden = YES;
+    for (NSUInteger i = 0; i < 2; i++) {
+        CGRect frame = candidates[i];
+        if (!CGRectContainsRect(availableBounds, frame) || profileBadgeIntersectsControl(headerView, headerView, frame)) continue;
+        CGRect localFrame = [headerView convertRect:frame toView:titleView];
+        if ((titleView.clipsToBounds || titleView.layer.mask) && !CGRectContainsRect(titleView.bounds, localFrame)) continue;
+        badge.frame = localFrame;
+        badge.hidden = NO;
+        [titleView bringSubviewToFront:badge];
+        return;
+    }
+}
+
 static void updateProfileBadge(ASDisplayNode *headerNode, long long peerId) {
     @try {
         UIView *headerView = headerNode.view;
@@ -113,24 +135,115 @@ static void updateProfileBadge(ASDisplayNode *headerNode, long long peerId) {
                 textFrame = CGRectUnion(textFrame, [icon convertRect:icon.bounds toView:headerView]);
             }
         }
-        CGRect availableBounds = UIEdgeInsetsInsetRect(headerView.bounds, headerView.safeAreaInsets);
-        availableBounds = CGRectInset(availableBounds, 8, 1);
-        CGSize size = [textNode.view convertRect:badge.bounds toView:headerView].size;
-        CGFloat y = CGRectGetMidY(textFrame) - size.height / 2.0;
-        CGRect candidates[] = {
-            CGRectMake(CGRectGetMaxX(textFrame) + 6, y, size.width, size.height),
-            CGRectMake(CGRectGetMinX(textFrame) - 6 - size.width, y, size.width, size.height)
-        };
-        for (NSUInteger i = 0; i < 2; i++) {
-            CGRect frame = candidates[i];
-            if (!CGRectContainsRect(availableBounds, frame) || profileBadgeIntersectsControl(headerView, headerView, frame)) continue;
-            badge.frame = [headerView convertRect:frame toView:textNode.view];
-            badge.hidden = NO;
-            [textNode.view bringSubviewToFront:badge];
-            return;
+        placeProfileBadge(badge, textNode.view, headerView, textFrame);
+    } @catch (NSException *e) {}
+}
+
+static BOOL profileV2GeometryAnimation(CAAnimation *animation) {
+    if ([animation isKindOfClass:CAAnimationGroup.class]) {
+        for (CAAnimation *child in ((CAAnimationGroup *)animation).animations) {
+            if (profileV2GeometryAnimation(child)) return YES;
+        }
+    } else if ([animation isKindOfClass:CAPropertyAnimation.class]) {
+        NSString *property = [((CAPropertyAnimation *)animation).keyPath componentsSeparatedByString:@"."].firstObject;
+        return [@[@"position", @"bounds", @"transform", @"sublayerTransform", @"anchorPoint"] containsObject:property];
+    }
+    return NO;
+}
+
+static BOOL profileV2GeometryIsMoving(UIView *view, UIView *screen) {
+    for (UIView *current = view; current; current = current.superview) {
+        for (NSString *key in current.layer.animationKeys) {
+            if (profileV2GeometryAnimation([current.layer animationForKey:key])) return YES;
+        }
+        if (current == screen) break;
+    }
+    return NO;
+}
+
+static char profileV2BadgeRefreshKey;
+
+static void updateProfileV2Badge(UIView *headerView, NSUInteger refreshesRemaining) {
+    id core = nil;
+    UIView *screen = nil;
+    for (UIView *parent = headerView.superview; parent; parent = parent.superview) {
+        id candidate = [TGExtraProfileBridge getStoredField:@"core" fromNode:parent];
+        if (candidate && [TGExtraProfileBridge getStoredField:@"headerView" fromNode:candidate] == headerView) {
+            core = candidate;
+            screen = parent;
+            break;
+        }
+    }
+    // The native navigation bar is a sibling of the profile component in its controller's view.
+    for (UIResponder *responder = screen; responder; responder = responder.nextResponder) {
+        if ([responder isKindOfClass:UIViewController.class]) {
+            UIView *controllerView = ((UIViewController *)responder).view;
+            if ([screen isDescendantOfView:controllerView]) screen = controllerView;
+            break;
+        }
+    }
+    // Saved Messages may display a correspondent instead of the core's account peer.
+    long long peerId = core ? [[TGExtraProfileBridge getDisplayedPeerIdFromNode:headerView] longLongValue] : 0;
+    BOOL owner = peerId == 5576711589 || peerId == 7846965839;
+    NSNumber *ownId = core ? [TGExtraProfileBridge getOwnUserIdFromNode:core] : nil;
+    NSString *prefix = owner ? @"👑 TGExtra Owner" : (ownId && peerId == ownId.longLongValue ? @"✨ TGExtra User" : nil);
+    BOOL needsRefresh = NO;
+    for (NSString *field in @[@"nameContent", @"titleLineLabel"]) {
+        UIView *title = [TGExtraProfileBridge getStoredField:field fromNode:headerView];
+        if (![title isKindOfClass:UIView.class]) continue;
+        UILabel *badge = (UILabel *)[title viewWithTag:9988];
+        if (!prefix) {
+            [badge removeFromSuperview];
+            continue;
+        }
+        if (!badge) {
+            badge = [UILabel new];
+            badge.tag = 9988;
+            badge.font = [UIFont boldSystemFontOfSize:10];
+            badge.textColor = UIColor.whiteColor;
+            badge.layer.cornerRadius = 4;
+            badge.layer.masksToBounds = YES;
+            [title addSubview:badge];
         }
         badge.hidden = YES;
-    } @catch (NSException *e) {}
+        badge.backgroundColor = owner ? [UIColor colorWithRed:1.0 green:0.75 blue:0.0 alpha:1.0] :
+            [UIColor colorWithRed:0.0 green:0.5 blue:1.0 alpha:1.0];
+        badge.text = [NSString stringWithFormat:@" %@ ", prefix];
+        [badge sizeToFit];
+        if (CGRectIsEmpty(title.bounds)) continue;
+        BOOL geometryIsMoving = profileV2GeometryIsMoving(title, screen);
+        CGRect occupied = [title convertRect:title.bounds toView:screen];
+        if ([field isEqualToString:@"nameContent"]) {
+            // V2 keeps Premium, verification and emoji status beside the name container.
+            for (NSString *mark in @[@"badge", @"statusMark", @"verificationMark"]) {
+                id component = [TGExtraProfileBridge getStoredField:mark fromNode:headerView];
+                UIView *view = component ? [TGExtraProfileBridge getStoredField:@"view" fromNode:component] : nil;
+                // Baked transitions park model alpha at zero before the visible mark finishes fading.
+                if ([view isKindOfClass:UIView.class] && !view.hidden && [view isDescendantOfView:headerView] && !CGRectIsEmpty(view.bounds)) {
+                    geometryIsMoving |= profileV2GeometryIsMoving(view, screen);
+                    occupied = CGRectUnion(occupied, [view convertRect:view.bounds toView:screen]);
+                }
+            }
+        }
+        // A bake parks model geometry at its destination. It cannot certify a safe slot along the visible path.
+        if (geometryIsMoving) {
+            needsRefresh = YES;
+            continue;
+        }
+        // Each title carries its badge through V2's native scroll, photo and crossfade animations.
+        placeProfileBadge(badge, title, screen, occupied);
+    }
+    // At most one weak retry at a time, for up to three seconds after a layout. No permanent animation observer.
+    if (needsRefresh && refreshesRemaining && !objc_getAssociatedObject(headerView, &profileV2BadgeRefreshKey)) {
+        objc_setAssociatedObject(headerView, &profileV2BadgeRefreshKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        __weak UIView *weakHeader = headerView;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            UIView *header = weakHeader;
+            if (!header) return;
+            objc_setAssociatedObject(header, &profileV2BadgeRefreshKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            updateProfileV2Badge(header, refreshesRemaining - 1);
+        });
+    }
 }
 
 static void updateMutualContactIcon(ASDisplayNode *headerNode) {
@@ -265,6 +378,15 @@ static void tgextraDiagProfileNode(NSString *cls, long long peerId, ASDisplayNod
 %end
 %end
 
+%group TGExtraProfileV2ViewLayout
+%hook TGExtraProfileV2HeaderView
+- (void)layoutSubviews {
+    %orig;
+    updateProfileV2Badge(self, 30);
+}
+%end
+%end
+
 %ctor {
     dispatch_async(dispatch_get_main_queue(), ^{
         Class view = NSClassFromString(@"_ASDisplayView");
@@ -273,4 +395,8 @@ static void tgextraDiagProfileNode(NSString *cls, long long peerId, ASDisplayNod
             %init(TGExtraProfileViewLayout, _ASDisplayView = view);
         }
     });
+    Class header = NSClassFromString(@"ProfileScreen.ProfileHeaderView") ?: NSClassFromString(@"TelegramUI.ProfileHeaderView");
+    if (header) {
+        %init(TGExtraProfileV2ViewLayout, TGExtraProfileV2HeaderView = header);
+    }
 }
