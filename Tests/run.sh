@@ -31,6 +31,7 @@ python3 Tests/video_preview.py
 python3 Tests/modern_video_conversion.py
 python3 Tests/double_tap_reactions.py
 python3 Tests/recording_button.py
+python3 Tests/news_feed_defaults.py
 python3 Tests/recording_input_layout.py
 python3 Tests/copy_protection_hooks.py
 python3 Tests/swiftgram_pro_ipatch.py

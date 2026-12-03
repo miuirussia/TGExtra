@@ -201,6 +201,8 @@
 /* Recording button */
 "HIDE_RECORDING_BUTTON_TITLE" = "移除录制按钮";
 "HIDE_RECORDING_BUTTON_SUBTITLE" = "完全移除 Telegram 和 Swiftgram 中的语音及圆形视频录制按钮。应用更改以重启应用。";
+"NEWS_ADDED_BY_DEFAULT_TITLE" = "默认打开已添加";
+"NEWS_ADDED_BY_DEFAULT_SUBTITLE" = "打开新闻时默认选择“已添加”标签。需要重启应用。";
 
 "MESSAGE_DATA_CLEAR_FAILED" = "无法清除消息数据，请重试。";
 "TEMPORARY_FILES_CLEAR_TITLE" = "强制清理临时文件";

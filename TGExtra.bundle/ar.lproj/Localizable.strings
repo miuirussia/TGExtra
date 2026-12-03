@@ -198,6 +198,8 @@
 /* Recording button */
 "HIDE_RECORDING_BUTTON_TITLE" = "إزالة زر التسجيل";
 "HIDE_RECORDING_BUTTON_SUBTITLE" = "إزالة زر تسجيل الرسائل الصوتية والفيديو الدائري في Telegram وSwiftgram. طبّق التغييرات لإعادة تشغيل التطبيق.";
+"NEWS_ADDED_BY_DEFAULT_TITLE" = "المضافة افتراضيًا";
+"NEWS_ADDED_BY_DEFAULT_SUBTITLE" = "فتح الأخبار في تبويب المضافة. يلزم إعادة التشغيل.";
 
 "MESSAGE_DATA_CLEAR_FAILED" = "تعذر مسح بيانات الرسائل. يرجى المحاولة مرة أخرى.";
 "TEMPORARY_FILES_CLEAR_TITLE" = "فرض مسح الملفات المؤقتة";

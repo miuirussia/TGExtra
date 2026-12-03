@@ -48,6 +48,7 @@ int main(int argc, const char **argv) {
             [defaults setBool:hidden forKey:kDisableDoubleTapReactions];
             [defaults setBool:hidden forKey:kForceProfileServerLookup];
             [defaults setBool:hidden forKey:kHideRecordingButton];
+            [defaults setBool:hidden forKey:kNewsAddedByDefault];
             [defaults setBool:hidden forKey:kVideoToVoice];
             [defaults setBool:hidden forKey:kVideoToRound];
             [defaults setBool:NO forKey:kGhostModeEnabled];
@@ -65,6 +66,7 @@ int main(int argc, const char **argv) {
             NSCAssert([defaults boolForKey:kDisableDoubleTapReactions] == hidden, @"Restore the double-tap reaction option");
             NSCAssert([defaults boolForKey:kForceProfileServerLookup] == hidden, @"Restore the profile server lookup diagnostic option");
             NSCAssert([defaults boolForKey:kHideRecordingButton] == hidden, @"Restore recording button removal");
+            NSCAssert([defaults boolForKey:kNewsAddedByDefault] == hidden, @"Restore the News default tab");
             NSCAssert([defaults boolForKey:kVideoToVoice] == hidden, @"Restore the video-to-voice checkbox");
             NSCAssert([defaults boolForKey:kVideoToRound] == hidden, @"Restore the video-to-round checkbox");
             NSCAssert(![defaults boolForKey:kGhostModeEnabled], @"False must override stale true defaults despite enabled subfeatures");
@@ -113,6 +115,7 @@ with tempfile.TemporaryDirectory(prefix='tgextra-persistence-') as tmp:
         assert saved['TGExtraIgnorePrivateChatCopyProtection'] == (not hidden)
         assert saved['TGExtraDisableDoubleTapReactions'] == hidden
         assert saved['TGExtraHideRecordingButton'] == hidden
+        assert saved['TGExtraNewsAddedByDefault'] == hidden
         assert saved['TGExtraVideoToVoice'] == hidden
         assert saved['TGExtraVideoToRound'] == hidden
         assert 'HostSetting' not in saved and 'TGExtraEditHistory' not in saved

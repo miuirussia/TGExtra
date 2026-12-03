@@ -202,6 +202,8 @@
 /* Recording button */
 "HIDE_RECORDING_BUTTON_TITLE" = "Убрать кнопку записи";
 "HIDE_RECORDING_BUTTON_SUBTITLE" = "Скрыть кнопку голосовых сообщений и кружков рядом с полем ввода. Нужен перезапуск.";
+"NEWS_ADDED_BY_DEFAULT_TITLE" = "«Добавленные» по умолчанию";
+"NEWS_ADDED_BY_DEFAULT_SUBTITLE" = "Открывать новости на вкладке «Добавленные». Нужен перезапуск.";
 
 "MESSAGE_DATA_CLEAR_FAILED" = "Не удалось очистить данные сообщений. Попробуйте ещё раз.";
 "TEMPORARY_FILES_CLEAR_TITLE" = "Принудительно очистить временные файлы";

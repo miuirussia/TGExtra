@@ -113,6 +113,8 @@
                 subtitle:@"DISABLE_DOUBLE_TAP_REACTIONS_SUBTITLE" icon:@"hand.tap"],
             [self rowWithKey:kHideRecordingButton title:@"HIDE_RECORDING_BUTTON_TITLE"
                 subtitle:@"HIDE_RECORDING_BUTTON_SUBTITLE" icon:@"mic.slash"],
+            [self rowWithKey:kNewsAddedByDefault title:@"NEWS_ADDED_BY_DEFAULT_TITLE"
+                subtitle:@"NEWS_ADDED_BY_DEFAULT_SUBTITLE" icon:@"newspaper"],
         ],
         };
     });

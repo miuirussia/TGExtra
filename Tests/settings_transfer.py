@@ -23,6 +23,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     [defaults setBool:YES forKey:kGhostReadOnReply];
     [defaults setBool:NO forKey:kGhostKeepVoiceUnread];
     [defaults setBool:YES forKey:kForceProfileServerLookup];
+    [defaults setBool:YES forKey:kNewsAddedByDefault];
     [defaults setObject:@[@{@"id": @42, @"name": @"Old", @"customName": @"Friend"}] forKey:kGhostExceptions];
     NSCAssert([TGExtraGhostExceptions containsPeerId:42], @"Warm the exception cache");
     NSError *error = nil;
@@ -31,6 +32,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     NSCAssert(values && [values[kGhostReadOnReply] boolValue] && ![values[kGhostKeepVoiceUnread] boolValue], @"Round trip true and false settings");
     NSCAssert(values[@"HostSetting"] == nil && values[@"TGExtraFeatureMigrationDone"] == nil, @"Export contains only transferable preferences");
     NSCAssert(values[kForceProfileServerLookup] == nil, @"Keep profile diagnostic mode out of shared settings");
+    NSCAssert([values[kNewsAddedByDefault] boolValue], @"Include the News default tab in shared settings");
     NSCAssert([values[kGhostExceptions][0][@"customName"] isEqual:@"Friend"], @"Preserve custom exception labels");
     NSDictionary *bad[] = {
         @{kGhostReadOnReply: @1}, @{kGhostReadOnReply: @"true"}, @{kGhostExceptions: @"bad"},
@@ -44,11 +46,12 @@ int main(int argc, char **argv) { @autoreleasepool {
     }
     for (id version in @[@YES, @0, @2, @1.5, @"1"]) NSCAssert(TGExtraValidateSettings(payload(@{kGhostReadOnReply: @YES}, version), NULL) == nil, @"Validate the exact format version");
     NSCAssert(TGExtraValidateSettings(payload(@{@"HostSetting": @"replace"}, @1), NULL) == nil, @"Reject files with no supported keys");
-    NSData *incoming = payload(@{kGhostReadOnReply: @NO, kGhostKeepVoiceUnread: @YES,
+    NSData *incoming = payload(@{kGhostReadOnReply: @NO, kGhostKeepVoiceUnread: @YES, kNewsAddedByDefault: @NO,
         kGhostExceptions: @[@{@"id": @43, @"name": @"New"}], @"HostSetting": @"replace"}, @1);
     BOOL expectFailure = argc > 1;
     NSCAssert(TGExtraImportSettings(incoming, &error) == !expectFailure, @"Report the persistent save result");
     NSCAssert([defaults boolForKey:kGhostReadOnReply] == expectFailure && [defaults boolForKey:kGhostKeepVoiceUnread] == !expectFailure, @"Apply settings atomically or roll back on failure");
+    NSCAssert([defaults boolForKey:kNewsAddedByDefault] == expectFailure, @"Import the News tab preference or roll it back on save failure");
     NSCAssert([TGExtraGhostExceptions containsPeerId:42] == expectFailure && [TGExtraGhostExceptions containsPeerId:43] == !expectFailure, @"Reload live exceptions after successful imports only");
     NSCAssert([[defaults objectForKey:@"HostSetting"] isEqual:@"keep"], @"Never overwrite host settings");
     puts("PASS settings transfer validation, booleans, coordinates, custom labels, isolation, exception reload and save rollback");

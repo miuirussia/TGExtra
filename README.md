@@ -50,6 +50,8 @@ Open **Telegram Settings → TGExtra**, below **My Profile** or Swiftgram's sett
 - Choose from ten interface languages.
 - Export and import TGExtra settings as a JSON file.
 - Disable double-tap reactions.
+- Open News on the **Added** tab by enabling **Added by Default** under
+  **Interface and gestures**, then restarting the app.
 - Show a mutual-contact icon beside profile names and a copyable profile ID in
   the information block.
 - Hide the voice/round-video recording button under **Interface and gestures**.

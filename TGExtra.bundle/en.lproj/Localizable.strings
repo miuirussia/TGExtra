@@ -200,6 +200,8 @@
 /* Recording button */
 "HIDE_RECORDING_BUTTON_TITLE" = "Remove Recording Button";
 "HIDE_RECORDING_BUTTON_SUBTITLE" = "Hide the voice and round-video button beside the message field. Restart required.";
+"NEWS_ADDED_BY_DEFAULT_TITLE" = "Added by Default";
+"NEWS_ADDED_BY_DEFAULT_SUBTITLE" = "Open News on the Added tab. Restart required.";
 
 "MESSAGE_DATA_CLEAR_FAILED" = "Could not clear message data. Please try again.";
 "TEMPORARY_FILES_CLEAR_TITLE" = "Force Clear Temporary Files";

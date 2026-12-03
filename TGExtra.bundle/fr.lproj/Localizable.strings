@@ -199,6 +199,8 @@
 /* Recording button */
 "HIDE_RECORDING_BUTTON_TITLE" = "Supprimer le bouton d’enregistrement";
 "HIDE_RECORDING_BUTTON_SUBTITLE" = "Supprimer le bouton des messages vocaux et vidéos circulaires dans Telegram et Swiftgram. Appliquez les modifications pour redémarrer l’app.";
+"NEWS_ADDED_BY_DEFAULT_TITLE" = "Ajoutés par défaut";
+"NEWS_ADDED_BY_DEFAULT_SUBTITLE" = "Ouvrir les actualités dans l’onglet Ajoutés. Redémarrage requis.";
 
 "MESSAGE_DATA_CLEAR_FAILED" = "Impossible de supprimer les données des messages. Réessayez.";
 "TEMPORARY_FILES_CLEAR_TITLE" = "Forcer la suppression des fichiers temporaires";
