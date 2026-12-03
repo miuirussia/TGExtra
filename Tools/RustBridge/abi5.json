@@ -25,8 +25,8 @@
       "sha256": "630d6c894b4c4a5201d52651b0e1383bb2b62b8721cd5d63c673b1549da00cd0",
       "variants": [
         {
-          "reference": "Swiftgram 13.2 (361), arm64",
-          "sha256": "30bea71c977f062ad41989e80ef079491fa084794263a07d4af5dcddc3226fce"
+          "reference": "Swiftgram 13.5 (369), arm64",
+          "sha256": "91a79b2a9f06011c27979d516f828902624fa02a454cc7cd8f0833fdd2edf24b"
         }
       ]
     },
@@ -40,14 +40,7 @@
     },
     "send": {
       "size": 296,
-      "sha256": "497872ced956d8c4362ac8b1864e3c452aa9fe1e81e69d61ab8ded686ec3b106",
-      "variants": [
-        {
-          "reference": "Swiftgram 13.2 (361), arm64",
-          "size": 288,
-          "sha256": "1a4950949f14d9a5d68b7bf508b8a3167895e23c4dfcb6f380fce6664e60b5b5"
-        }
-      ]
+      "sha256": "497872ced956d8c4362ac8b1864e3c452aa9fe1e81e69d61ab8ded686ec3b106"
     },
     "cancel": {
       "size": 52,

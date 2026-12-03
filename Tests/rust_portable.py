@@ -61,7 +61,7 @@ class PortableRustTests(unittest.TestCase):
                     inspect_runtime(changed, reviewed)
 
     def test_retired_swiftgram_constructors_are_rejected(self):
-        ipa = ROOT/'packages/Swiftgram_v13.2.ipa'
+        ipa = ROOT/'packages/Swiftgram_v13.5.ipa'
         if not ipa.is_file():
             self.skipTest('reference IPA is not present')
         reviewed = json.loads((ROOT/'Tools/RustBridge/abi5.json').read_text())
@@ -74,7 +74,8 @@ class PortableRustTests(unittest.TestCase):
         _, end = image.function(start)
         for build, page_offset, digest in (
                 (353, 0xed0, '7521afb6b701d642cb71759a5666b8be55de173f6188bfad068ed795ef78bfed'),
-                (357, 0x48, '2a7999735d696d3b57ebfc8347fda4bf8ca9760c3f1cf53a78d72c6a9f1abe71')):
+                (357, 0x48, '2a7999735d696d3b57ebfc8347fda4bf8ca9760c3f1cf53a78d72c6a9f1abe71'),
+                (361, 0x4b8, '30bea71c977f062ad41989e80ef079491fa084794263a07d4af5dcddc3226fce')):
             with self.subTest(build=build):
                 changed = bytearray(original)
                 # Retired builds retain different page offsets in these stores.
@@ -98,7 +99,7 @@ class PortableRustTests(unittest.TestCase):
                 inspect_runtime(archive.read(entry), reviewed)
 
     def test_reviewed_reference_clients_match_committed_profiles(self):
-        references = ('Telegram_v13.5.ipa', 'Swiftgram_v13.2.ipa')
+        references = ('Telegram_v13.5.ipa', 'Swiftgram_v13.5.ipa')
         images = [ROOT/'packages'/name for name in references if (ROOT/'packages'/name).is_file()]
         if not images:
             self.skipTest('reference IPAs are not present')

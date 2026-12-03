@@ -94,15 +94,15 @@
     "incoming": {
       "fingerprint": {
         "algorithm": "arm64-reloc-v1",
-        "size": 7648,
-        "sha256": "c1b7522d26b47d805dbb2f03a0c1821073153bbe1b3a442f020a63704221be50"
+        "size": 7668,
+        "sha256": "f972173d197ce3713b6305b0b33774f2d3f0c82080a6ee626529d4621cb754db"
       }
     },
     "timer": {
       "fingerprint": {
         "algorithm": "arm64-reloc-v1",
         "size": 836,
-        "sha256": "cfd5da7ac0fec0fe48eae8de1a5c9c938337362417381f91549d6628a8b1525a"
+        "sha256": "188ac2a3d9176519859530cf88db6b19358706aa80ba7bf1b1c44936258e6939"
       }
     },
     "screenshotThunk": {
@@ -115,15 +115,15 @@
     "screenshotBody": {
       "fingerprint": {
         "algorithm": "arm64-reloc-v1",
-        "size": 608,
-        "sha256": "c5f4197ae8cf6a67e7e90b3a49efde687f776805579875c88cf369300d6d719c"
+        "size": 620,
+        "sha256": "4d7c106ce01518e4dc9eca5353eeb34752f30568607db0d05f32d494048bd3ca"
       }
     },
     "consume": {
       "fingerprint": {
         "algorithm": "arm64-reloc-v1",
-        "size": 2600,
-        "sha256": "2ba2c7a09aa7b43aa14215a2e624b6103f41cee052d0af05b12a82744fde26e7"
+        "size": 2624,
+        "sha256": "ce2b7af661128bfd5321b2bc39fee174f427759b45e8bace6cc0d4a57a0d20c3"
       }
     },
     "sites": {
@@ -145,7 +145,7 @@
         "offset": 6100,
         "original": {
           "bytes": {
-            "expected": "f018009010ee42f900021fd6"
+            "expected": "b01b00b0100646f900021fd6"
           }
         },
         "binding": {
@@ -158,7 +158,7 @@
         "offset": 168,
         "original": {
           "bytes": {
-            "expected": "f018009010d642f900021fd6"
+            "expected": "b01b00b010ee45f900021fd6"
           }
         },
         "binding": {
@@ -168,7 +168,7 @@
       },
       "consume": {
         "within": "consume",
-        "offset": 52,
+        "offset": 56,
         "original": {
           "function": {
             "fingerprint": {

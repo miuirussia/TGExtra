@@ -74,7 +74,7 @@ artifact, including its generated sizes, relocations and Rust profile identities
 ## Native TL decoder
 
 `native-tl-v1` accelerates the MtProtoKit response path on the reviewed Telegram
-13.5 (37946) and Swiftgram 13.2 (361) generic arm64 engines. The profile checks
+13.5 (37946) and Swiftgram 13.5 (369) generic arm64 engines. The profile checks
 the constructor parser, its object-body parser, the function-result parser and
 the Swift top-level wrapper. Exactly one constructor call in that wrapper and
 one function-result call are redirected. Recursive native calls stay unchanged.
@@ -105,7 +105,7 @@ Regenerate or verify the profile and runtime matcher from a reviewed reference:
 
 ~~~sh
 python3 Tools/prepare_native_tl.py packages/Telegram_v13.5.ipa
-python3 Tools/prepare_native_tl.py packages/Swiftgram_v13.2.ipa --check
+python3 Tools/prepare_native_tl.py packages/Swiftgram_v13.5.ipa --check
 IPATCH_ENGINE_CLI=/path/to/ipatch python3 Tests/native_tl_profile.py
 ~~~
 
@@ -115,7 +115,7 @@ replace device testing. Native arm64e binary profiles are not currently provided
 
 ## Secret-chat protection
 
-`secret-chats-v1` supports Telegram 13.5 (37946) and Swiftgram 13.2 (361),
+`secret-chats-v1` supports Telegram 13.5 (37946) and Swiftgram 13.5 (369),
 generic arm64, through the required TGExtra component. It works with both MTProto
 transports and requires rebuilding the IPA; a DEB alone does not install it.
 
@@ -156,6 +156,15 @@ the lookup. The screenshot body remains 620 bytes and its transaction thunk
 remains 12 bytes. Caller fingerprints and exact Postbox stub bytes are refreshed;
 the existing bridge payloads are reused.
 
+The Swiftgram 13.5 (369) review uses a 7668-byte incoming body, with deletion
+and clearing calls at 5880 and 6100. The expiry lookup stays at 168; consumption
+lookup moves from 52 to 56 in a 2624-byte body. Compared with Telegram 13.5,
+the incoming body passes an extra argument to an unrelated Postbox call, and
+the consumption body uses field offset `0xce0`. The patched calls retain their
+argument registers and original targets. The screenshot body is 620 bytes,
+with the same 12-byte transaction thunk. Updated fingerprints and Postbox stub
+bytes replace the Swiftgram 13.2 proofs; bridge payloads are unchanged.
+
 `MediaCapture.x` handles screenshots. Saving copies the account's completed
 decrypted `SecretFileMediaResource` cache entry after checking its length. Missing
 files wait for Telegram's fetcher; encrypted containers are never exported.
@@ -163,7 +172,7 @@ files wait for Telegram's fetcher; encrypted containers are never exported.
 Regenerate and test:
 
 ~~~sh
-python3 Tools/prepare_secret_chats.py --telegram packages/Telegram_v13.5.ipa --swiftgram packages/Swiftgram_v13.2.ipa
+python3 Tools/prepare_secret_chats.py --telegram packages/Telegram_v13.5.ipa --swiftgram packages/Swiftgram_v13.5.ipa
 python3 Tools/build_payloads.py --check
 IPATCH_ENGINE_CLI=/path/to/ipatch python3 Tests/secret_chats.py
 ~~~
@@ -200,7 +209,7 @@ Swift witness's registers and stack, so an ordinary C function is unsuitable. Th
 native test checks the compiled adapter against the shipped bytes and exercises
 both success and error paths.
 
-The reviewed reference is Swiftgram 13.2 (361, `app.swiftgram.ios`), generic
+The reviewed reference is Swiftgram 13.5 (369, `app.swiftgram.ios`), generic
 arm64. V4 engine planning has been checked against that decrypted IPA. The type
 and code checks permit relinking that preserves those constraints; changed code,
 metadata or architecture needs another reviewed profile. No arm64e compatibility
@@ -260,7 +269,7 @@ fingerprint can require a separate profile even if the Rust ABI is unchanged.
 Bundle IDs remain explicit; the generator adds the input client's ID and retains
 previously authorized IDs when exporting the same profile again.
 The current portable profiles have been checked on Telegram 13.5 (37946) and
-Swiftgram 13.2 (361, app.swiftgram.ios), including engine planning and application
+Swiftgram 13.5 (369, app.swiftgram.ios), including engine planning and application
 to extracted copies of both clients. Swiftgram needs its own profile because its
 engine constructor and session initializer have different conservative
 fingerprints. These checks do not replace on-device validation.
@@ -269,9 +278,10 @@ Telegram 13.5 uses `rust-abi5-39ebe0c91ee30c17` with ABI 5. The four reviewed
 global stores in `engineCreate` move from page offset `0x8b8` to `0xc58`.
 Its `send` function remains 296 bytes and reads request flag bit 8; the C request layout and buffer
 ownership are unchanged. The shared native TL parser profile remains included.
-Swiftgram 13.2 (361) uses `rust-abi5-ae7e0daa38e10c2e` and its reviewed 288-byte
-`send` variant. The Telegram 13.2.1, 13.3 and 13.4 Rust profiles and their constructor
-fingerprints have been removed.
+Swiftgram 13.5 (369) uses `rust-abi5-270b3e23441eacbb` and the same reviewed
+296-byte `send` as Telegram 13.5, including request flag bit 8. Its constructor
+global stores use page offset `0x498`. The Telegram 13.2.1, 13.3 and 13.4 and
+Swiftgram 13.2 Rust profiles and their constructor fingerprints have been removed.
 
 The bridge's C ABI 5 contract was originally reviewed against
 TelegramMessenger/mtproto-engine@da4b2170210aab0430c4ff18c032991f3030cf45,
