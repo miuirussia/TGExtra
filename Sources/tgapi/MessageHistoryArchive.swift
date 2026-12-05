@@ -29,6 +29,7 @@ final class MessageHistoryArchive {
     private var removedSnapshots = Set<MessageKey>()
     private var pendingMarkers = [MessageKey: Int]()
     private var pendingEvents = [String: (Data, Int64)]()
+    private var enrichedDeletionEvents = Set<String>()
     private var pendingStories = [String: (Data, Int64)]()
     private var flushScheduled = false
 #if TGEXTRA_TESTING
@@ -287,6 +288,11 @@ final class MessageHistoryArchive {
         }
     }
 
+    @discardableResult
+    func flush() -> Bool {
+        queue.sync { open() && flushPending() }
+    }
+
     private func scheduleFlush() {
         guard !flushScheduled else { return }
         flushScheduled = true
@@ -312,7 +318,8 @@ final class MessageHistoryArchive {
             success = mutate("INSERT OR REPLACE INTO markers VALUES (?, ?)", key: key.storageKey, integer: Int64(value))
         }
         for (key, row) in pendingEvents where success {
-            success = mutate("INSERT OR IGNORE INTO events VALUES (?, ?, ?)", key: key, data: row.0, integer: row.1)
+            success = enrichedDeletionEvents.contains(key) ? writeCapturedDeletion(row.0, key: key, position: row.1) :
+                mutate("INSERT OR IGNORE INTO events VALUES (?, ?, ?)", key: key, data: row.0, integer: row.1)
         }
         for (key, row) in pendingStories where success {
             success = mutate("INSERT OR REPLACE INTO stories VALUES (?, ?, ?)", key: key, data: row.0, integer: row.1)
@@ -331,7 +338,7 @@ final class MessageHistoryArchive {
 #endif
         pendingRevisions.removeAll(); removedRevisions.removeAll()
         pendingSnapshots.removeAll(); removedSnapshots.removeAll(); pendingMarkers.removeAll()
-        pendingEvents.removeAll(); pendingStories.removeAll()
+        pendingEvents.removeAll(); enrichedDeletionEvents.removeAll(); pendingStories.removeAll()
         return true
     }
 
@@ -361,10 +368,94 @@ final class MessageHistoryArchive {
         }
     }
 
-    func saveEvent(_ value: [String: Any], identifier: String, date: TimeInterval) {
+    // A native Postbox capture can supply text/peer metadata omitted by an earlier
+    // wire event. Keep the first observation's date, SQL position and row identity.
+    private func enrichedDeletion(_ original: Data, with captured: Data) -> Data? {
+        guard var old = (try? PropertyListSerialization.propertyList(from: original, format: nil)) as? [String: Any],
+              let new = (try? PropertyListSerialization.propertyList(from: captured, format: nil)) as? [String: Any],
+              old["kind"] as? String == "deleted", new["kind"] as? String == "deleted",
+              let account = old["account"] as? String, new["account"] as? String == account,
+              let id = old["id"] as? NSNumber, new["id"] as? NSNumber == id,
+              let namespace = old["namespace"] as? NSNumber, new["namespace"] as? NSNumber == namespace,
+              let peer = old["peer"] as? NSNumber, let capturedPeer = new["peer"] as? NSNumber,
+              peer == capturedPeer || (peer.int64Value == 0 && capturedPeer.int64Value != 0 &&
+                  capturedPeer.int64Value > -1_000_000_000_000) else { return nil }
+        if (old["text"] as? String ?? "").isEmpty, let text = new["text"] as? String, !text.isEmpty { old["text"] = text }
+        old["peer"] = capturedPeer
+        for field in ["name", "chat"] where (old[field] as? String ?? "").isEmpty {
+            old[field] = new[field]
+        }
+        if new["retained"] as? Bool == true { old["retained"] = true }
+        if new["bannerObserved"] as? Bool == true { old["bannerObserved"] = true }
+        return try? PropertyListSerialization.data(fromPropertyList: old, format: .binary, options: 0)
+    }
+
+    private func writeCapturedDeletion(_ data: Data, key: String, position: Int64, previous: ((Data?) -> Void)? = nil) -> Bool {
+        guard let query = statement("SELECT value FROM events WHERE key = ?") else { return false }
+        guard sqlite3_bind_text(query, 1, key, -1, transient) == SQLITE_OK else {
+            sqlite3_reset(query); sqlite3_clear_bindings(query); reportError(); return false
+        }
+        let status = sqlite3_step(query)
+        var existing: Data?
+        if status == SQLITE_ROW, let bytes = sqlite3_column_blob(query, 0) {
+            existing = Data(bytes: bytes, count: Int(sqlite3_column_bytes(query, 0)))
+        }
+        sqlite3_reset(query); sqlite3_clear_bindings(query)
+        guard status == SQLITE_ROW || status == SQLITE_DONE else { reportError(); return false }
+        previous?(existing)
+        if status == SQLITE_DONE {
+            return mutate("INSERT OR IGNORE INTO events VALUES (?, ?, ?)", key: key, data: data, integer: position)
+        }
+        guard let existing = existing, let enriched = enrichedDeletion(existing, with: data) else { return true }
+        return mutate("UPDATE events SET value = ?2 WHERE key = ?1", key: key, data: enriched)
+    }
+
+    // A synchronous receipt uses the existing event identities for durable
+    // deduplication, including notice-only events that have no retention marker.
+    // Failed attempts leave no queued capture that could commit behind the caller.
+    func captureDeletions(_ events: [(String, [String: Any])], markers: [MessageKey: Int]) -> Set<String>? {
+        queue.sync {
+            guard open(), flushPending() else { return nil }
+            var rows = [(String, Data, Int64)]()
+            for (key, event) in events {
+                guard let date = event["date"] as? Double, date.isFinite, date > 0,
+                      date * 1000 < Double(Int64.max),
+                      let data = try? PropertyListSerialization.data(fromPropertyList: event, format: .binary, options: 0) else { return nil }
+                rows.append((key, data, Int64(date * 1000)))
+            }
+            guard execute("BEGIN IMMEDIATE") else { return nil }
+            var success = true
+            var banners = Set<String>()
+            for ((key, data, position), (_, event)) in zip(rows, events) where success {
+                success = writeCapturedDeletion(data, key: key, position: position) { previous in
+                    guard event["bannerObserved"] as? Bool == true else { return }
+                    let old = previous.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] }
+                    // Legacy deletion rows predate receipts and already represented
+                    // an observation. New sparse notices carry an explicit false.
+                    let observed = old.map { ($0["bannerObserved"] as? Bool) ?? ($0["retained"] == nil) } ?? false
+                    if !observed { banners.insert(key) }
+                }
+            }
+            for (key, value) in markers where success {
+                success = mutate("INSERT OR REPLACE INTO markers VALUES (?, ?)", key: key.storageKey, integer: Int64(value))
+            }
+            if success {
+                success = execute("DELETE FROM events WHERE key NOT IN (SELECT key FROM events ORDER BY position DESC, rowid DESC LIMIT 2000)")
+            }
+            guard success, execute("COMMIT") else { _ = execute("ROLLBACK"); return nil }
+            return banners
+        }
+    }
+
+    func saveEvent(_ value: [String: Any], identifier: String, date: TimeInterval, enrichDeletion: Bool = false) {
         guard let data = try? PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0) else { return }
         queue.async { [self] in
-            pendingEvents[identifier] = (data, Int64(date * 1000))
+            if let old = pendingEvents[identifier], enrichDeletion || enrichedDeletionEvents.contains(identifier) {
+                pendingEvents[identifier] = (enrichedDeletion(old.0, with: data) ?? old.0, old.1)
+            } else {
+                pendingEvents[identifier] = (data, Int64(date * 1000))
+            }
+            if enrichDeletion { enrichedDeletionEvents.insert(identifier) }
             scheduleFlush()
         }
     }
@@ -389,6 +480,7 @@ final class MessageHistoryArchive {
         queue.sync {
             guard open(), execute("DELETE FROM events") else { return false }
             pendingEvents.removeAll()
+            enrichedDeletionEvents.removeAll()
             return true
         }
     }
@@ -427,7 +519,7 @@ final class MessageHistoryArchive {
             }
             pendingRevisions.removeAll(); removedRevisions.removeAll()
             pendingSnapshots.removeAll(); removedSnapshots.removeAll(); pendingMarkers.removeAll()
-            pendingEvents.removeAll(); pendingStories.removeAll()
+            pendingEvents.removeAll(); enrichedDeletionEvents.removeAll(); pendingStories.removeAll()
             // DELETE frees pages for SQLite reuse; VACUUM returns them to the OS.
             // The deletion is already committed even if compaction cannot finish.
             for statement in statements.values { sqlite3_finalize(statement) }

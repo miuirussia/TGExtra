@@ -210,7 +210,7 @@ extension TLParser {
             }
             guard matches.count == 1, let (key, bytes) = matches.first,
                   let snapshot = decodedSnapshot(bytes),
-                  neutralizeDeletions([id], peer: key.peer) != nil else { continue }
+                  neutralizeDeletions([id], peer: key.peer, observeNotices: false) != nil else { continue }
             recovered[id] = snapshot
         }
         guard !recovered.isEmpty else { return (messages, false) }

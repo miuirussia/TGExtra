@@ -108,11 +108,10 @@ extension TLParser {
             return reader.dataApplyingPatches()
         }
         if !settings.processesMessages, let descriptor = TLCodec.descriptor(signature),
-           HostSchema.shared?.types[descriptor.typeIndex] != "help.AppConfig" {
-            var users = [Api.User]()
-            if TLCodec.scan(reader, descriptor: descriptor, users: &users), reader.offset == UInt(data.length) {
+           !["help.AppConfig", "help.PromoData"].contains(HostSchema.shared?.types[descriptor.typeIndex] ?? "") {
+            if TLCodec.scanWithPeers(reader, descriptor: descriptor), reader.offset == UInt(data.length) {
                 MessagePatches.prepareDecodedObjects(in: reader)
-                PeerInfoStore.observe(users, account: processingHistoryAccount)
+                TLPeerFeatures.observe(reader.parsedRecords, account: processingHistoryAccount)
                 return reader.dataApplyingPatches()
             }
             reader.reset()
@@ -125,11 +124,19 @@ extension TLParser {
         }
 
         guard reader.offset == UInt(data.length) else { return nil }
+        let promo = Api.record(result)?.typeName == "help.PromoData"
+        let forwarding = promo && !settings.bypassForwarding ? TLPeerFeatures.forwardingFlags(in: reader.parsedRecords) : []
         MessagePatches.prepareDecodedObjects(in: reader)
+        TLPeerFeatures.restoreForwarding(forwarding)
         if let config = result as? Api.help.AppConfig {
             return patchContentSettings(config)
         }
-        noteUsersAnywhere(result)
+        TLPeerFeatures.observe(reader.parsedRecords, account: processingHistoryAccount)
+        if let record = Api.record(result), TLPeerFeatures.stripPromo(record) {
+            let output = Buffer()
+            record.serialize(output, true)
+            return output.makeValidData().map { $0 as NSData }
+        }
         guard settings.processesMessages || !isOwnIdKnown else {
             return reader.dataApplyingPatches()
         }
@@ -182,20 +189,23 @@ extension TLParser {
         let context = NativeTLContext()
         let nativeRoot = TGExtraNativeObject(object: root)
         let descriptor = nativeRoot.flatMap { HostSchema.shared?.constructors[Int32(bitPattern: $0.constructorId)] }
-        let appConfig = descriptor.map { HostSchema.shared?.types[$0.typeIndex] == "help.AppConfig" } ?? false
-        if !appConfig && !settings.protectsAnyDeletions && !settings.keepEditHistory && !settings.tracksContentReads && !settings.saveDeletedStories {
+        let specialResponse = descriptor.map { ["help.AppConfig", "help.PromoData"].contains(HostSchema.shared?.types[$0.typeIndex] ?? "") } ?? false
+        if !specialResponse && !settings.protectsAnyDeletions && !settings.deletionNotices && !settings.keepEditHistory && !settings.tracksContentReads && !settings.saveDeletedStories {
             var mask = TGExtraNativeSettings()
             if settings.bypassForwarding { mask.insert(.bypassForwarding) }
             if settings.bypassPrivateCopy { mask.insert(.bypassPrivateCopy) }
-            let users = TGExtraNativeApplyRoot(root, mask).compactMap { context.record($0 as AnyObject).flatMap(Api.User.init) }
-            PeerInfoStore.observe(users, account: processingHistoryAccount)
+            let records = TGExtraNativeObjects(root).compactMap { context.record($0 as AnyObject) }
+            TLPeerFeatures.observe(records, account: processingHistoryAccount)
+            _ = TGExtraNativeApplyRoot(root, mask)
             return root
         }
         context.reader.parsedRecords = TGExtraNativeObjects(root).compactMap { context.record($0 as AnyObject) }
+        let promo = descriptor.map { HostSchema.shared?.types[$0.typeIndex] == "help.PromoData" } ?? false
+        let forwarding = promo && !settings.bypassForwarding ? TLPeerFeatures.forwardingFlags(in: context.reader.parsedRecords) : []
         MessagePatches.prepareDecodedObjects(in: context.reader)
-        if let values = root as? [Any] {
-            let users = values.compactMap { context.record($0 as AnyObject).flatMap(Api.User.init) }
-            PeerInfoStore.observe(users, account: processingHistoryAccount)
+        TLPeerFeatures.restoreForwarding(forwarding)
+        TLPeerFeatures.observe(context.reader.parsedRecords, account: processingHistoryAccount)
+        if root is [Any] {
             _ = context.commit(nil, allChanges: false)
             return root
         }
@@ -205,7 +215,7 @@ extension TLParser {
             let changed = MessagePatches.allowIOSContent(in: config)
             return context.commit(record, allChanges: changed)
         }
-        noteUsersAnywhere(result)
+        if TLPeerFeatures.stripPromo(record) { return context.commit(record, allChanges: true) }
         guard settings.processesMessages || !isOwnIdKnown else { return context.commit(record, allChanges: false) }
         if MessagePatches.patchPrivateCopyResponse(result, reader: context.reader, settings: settings) {
             return context.commit(record, allChanges: false)
@@ -254,11 +264,6 @@ extension TLParser {
             requestedStoryIds = previousStoryIds
         }
         let method = TLMethodID(signature: functionID.int32Value)
-        switch method {
-        case .usersGetFullUser, .usersGetUsers, .contactsResolveUsername:
-            harvestPeerNames(data)
-        default: break
-        }
         let namespace: Int32
         switch method {
         case .messagesGetScheduledHistory, .messagesGetScheduledMessages: namespace = 3 // scheduled history / messages

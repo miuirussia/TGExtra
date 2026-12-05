@@ -23,10 +23,21 @@ extension TLParser {
     ]
 
     static func exceptionPeer(_ record: TLRecord) -> Bool {
-        guard let peer = record["peer"] as? TLRecord,
-              ["inputPeerUser", "inputPeerUserFromMessage"].contains(peer.constructorName),
-              let userId = peer["userId"] as? Int64 else { return false }
-        return TGExtraIsGhostException(userId)
+        guard let peer = (record["peer"] ?? record["channel"]) as? TLRecord else { return false }
+        let namespace: Int64
+        let field: String
+        switch peer.constructorName {
+        case "inputPeerUser", "inputPeerUserFromMessage", "peerUser":
+            namespace = 0; field = "userId"
+        case "inputPeerChat", "peerChat":
+            namespace = 1; field = "chatId"
+        case "inputPeerChannel", "inputPeerChannelFromMessage", "inputChannel", "inputChannelFromMessage", "peerChannel":
+            namespace = 2; field = "channelId"
+        default: return false
+        }
+        guard let id = peer[field] as? Int64,
+              let key = GhostExceptionPeerId.key(namespace: namespace, id: id) else { return false }
+        return TGExtraIsGhostException(key)
     }
 
     @objc static func fakeResponseForPayload(_ payload: NSData) -> NSData? {

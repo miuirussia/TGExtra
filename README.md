@@ -21,14 +21,22 @@ Open **Telegram Settings → TGExtra**, below **My Profile** or Swiftgram's sett
   and mark a chat read only after successfully sending a reply.
 - Add Ghost Mode exceptions for typing and read receipts. Online status stays
   hidden for everyone.
+- Ghost Mode exceptions also support groups and channels, keeping user, group and
+  channel IDs distinct. Existing user exceptions remain valid.
 - Save protected content and forward photos, videos, documents, audio and voice
   messages as new copies, preserving formatting, captions and albums.
 - Save purchased and secret-chat photos and videos from the gallery.
 - Ignore copy protection in private chats.
 - Keep deleted messages and messages with auto-delete timers.
+- Choose whether Anti-Revoke covers private chats, groups and channels, and exclude
+  individual chats in **Message History → Chat Rules** or the journal's context menu.
+- Optionally show deletion notices with independent chat-type filters. Tap a notice
+  to open the original account's chat, swipe up to dismiss, or hold to disable notices.
 - Keep edit history; tap the pencil beside a message to view revisions.
 - Browse deleted and edited messages in a local journal, including the time each
   change was detected, with filters by event type and account.
+- Log observed changes to other users' names, usernames and profile photos in the
+  journal's **Profiles** filter. Photo entries record the change, not the image.
 - Keep previously received deleted stories until their original expiry.
 - View disappearing media without starting its timer.
 - Allow screenshots in secret-chat galleries and disable screenshot notifications.
@@ -50,6 +58,10 @@ Open **Telegram Settings → TGExtra**, below **My Profile** or Swiftgram's sett
 - Choose from ten interface languages.
 - Export and import TGExtra settings as a JSON file.
 - Disable double-tap reactions.
+- Hide proxy sponsor chats and PSA banners while retaining Telegram's other suggestions.
+- Confirm outgoing audio/video calls through Telegram's shared call manager.
+- Change the selected account's server-side sensitive-content setting under
+  **Content Access → Sensitive Content**, where Telegram permits it.
 - Open News on the **Added** tab by enabling **Added by Default** under
   **Interface and gestures**, then restarting the app.
 - Show a mutual-contact icon beside profile names and a copyable profile ID in
@@ -59,6 +71,11 @@ Open **Telegram Settings → TGExtra**, below **My Profile** or Swiftgram's sett
 - Enable local Swiftgram Pro features when building an IPA.
 
 New features default to off. Updates preserve existing preferences.
+
+New hooks and protocol behavior are checked against the official
+[Telegram-iOS sources](https://github.com/TelegramMessenger/Telegram-iOS/tree/4334a025cfdfcbf10ed5d98d5f07914797e7c19f),
+including NotificationService, Postbox deletion transactions, notification routing, the call manager,
+ContentSettings, ManagedProxyInfoUpdates and the ShareItems image-provider contract.
 
 ## Installation and compatibility
 
@@ -114,6 +131,52 @@ To preview the patch plan before applying it:
 The resulting `Telegram-TGExtra.ipa` uses ad hoc signing. Sign and install it with
 your preferred sideloading tool, then open **Settings → TGExtra**. Add `-sideload`
 to the patching command to enable sideload compatibility.
+
+### Notification and Swiftgram share extensions
+
+The DEB also includes a separate, smaller `TGExtraExtension.dylib` and an extension
+filter for jailbreak installation. For IPA builds, the packager removes this library
+from automatic main-app injection and includes `TGExtraExtensionInstaller.zip` in the
+patched app instead. Before final signing, extract the IPA and installer bundle, then run:
+
+```sh
+unzip Payload/Telegram.app/TGExtraExtensionInstaller.zip -d /tmp/TGExtraExtensionInstaller
+python3 /tmp/TGExtraExtensionInstaller/install.py --app Payload/Telegram.app
+```
+
+Use the actual app directory for Swiftgram or other clients. Repackage, then sign
+the embedded dylibs, extensions and application with the same signer. The installer
+checks the real App Group entitlements; it does not grant missing entitlements.
+Notification history needs a shared entitled App Group in the app and notification
+extension. `--app-group group.example` selects a group already entitled in both.
+
+Notification network responses use the installed client's TLS1 v3 schema. Original
+packets enter bounded, account-isolated queues before rewriting, then enter
+TGExtra's existing history store. Recent ordinary history has a separate,
+replaceable reservation, and notice-only events have an independent best-effort
+queue. Neither consumes protected-original or deletion capacity. Each protected
+queue holds up to 128 records/4 MiB. Clearing the message
+database clears these queues. Unbound accounts, unsupported schemas, oversized
+packets and exhausted/busy protected queues preserve the original client flow.
+Large native deletion batches keep all message identities and split their
+captures into bounded envelopes; the largest batches use shortened text previews.
+The extension preserves Rust MTProto when its loaded framework matches the existing
+ABI-5 profile; it does not force the legacy engine.
+
+The reviewed Telegram/Swiftgram 13.5 profiles also intercept direct Postbox
+deletions, including `MESSAGE_DELETED` APNs payloads. Scope and exception decisions
+use the transaction's actual peer metadata. Deletion events are queued before
+the deletion is blocked. These native adapters and the shared call-confirmation
+gate require matching framework fingerprints; newer clients need reviewed profiles.
+The NSE timer cache retains 8,192 facts. Original packets stay pinned until durable
+import; older acknowledged facts may then be evicted. Very old messages whose
+native timer attributes were stripped can consequently lose NSE-only timer
+classification. The main application's archived timer markers remain available.
+
+In Swiftgram's share extension, supported image-provider requests decode photos at
+the requested thumbnail size through ImageIO. Cancellation, fallback to the original
+provider and temporary-file cleanup are preserved. Other share-provider paths are
+unchanged. Device memory behavior still depends on the client and iOS version.
 
 ### Swiftgram Pro
 
@@ -222,6 +285,20 @@ within 30 seconds for active accounts, or when an inactive account is opened.
 Existing cloud auto-delete timers are not removed.
 
 History is stored locally in SQLite and survives updates.
+
+Chat-type rules use account-scoped peer metadata. When Telegram omits the chat from
+a deletion and no snapshot identifies it, Anti-Revoke keeps it if any possible chat
+type is enabled; notices require all possible types to be enabled. Unknown peers
+cannot be matched to a specific exclusion. Timer protection is independent of
+Anti-Revoke exceptions. Profile history records only full user objects observed by
+this client and uses the local observation time. First observation establishes a
+baseline; it does not invent an earlier change.
+
+Sensitive-content state belongs to the selected Telegram account and is never
+imported or exported as a local preference. Open an account while online before
+using this screen. The server may disallow changes; failures restore the confirmed
+server state. Call confirmation covers the supported profile and message-redial
+actions; pure Swift call-history and whole-bubble actions require additional hooks.
 
 The message journal keeps up to 2,000 events across accounts. Its timestamps show
 when TGExtra observed a deletion or edit, rather than a guaranteed server-side
@@ -362,6 +439,9 @@ Set `THEOS` or `LOGOS_PL` to include Photos hook checks, or pass a video path to
 test your own sample.
 
 ## Releases
+
+Versions use the Telegram version's digits followed by a revision: Telegram 13.5
+uses `1.3.5-N`, with the Git tag `v1.3.5-N`.
 
 Pushes to `main` publish packages to `prerelease` after checks pass. Tags publish
 versioned releases. Each `.ipatch` contains a matching DEB and client profiles.

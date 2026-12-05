@@ -1,6 +1,8 @@
 #import "SettingsController.h"
 #import "Icons.h"
 #import "MessageLogViewController.h"
+#import "ChatRulesViewController.h"
+#import "ContentSettingsViewController.h"
 
 static NSString *const kTGExtraTweakVersion = @TGEXTRA_VERSION;
 
@@ -176,7 +178,7 @@ static NSString *const kTGExtraTweakVersion = @TGEXTRA_VERSION;
 - (NSInteger)tableView:(UITableView *)tableView
     numberOfRowsInSection:(NSInteger)section {
   NSArray *rows = [TGExtraSettingRow featureRowsForSection:section];
-  if (rows) return rows.count + (section == MESSAGE_HISTORY ? 1 : 0);
+  if (rows) return rows.count + (section == MESSAGE_HISTORY ? 2 : section == CONTENT_ACCESS ? 1 : 0);
 
   switch (section) {
   case GHOST_MODE:
@@ -245,6 +247,14 @@ static NSString *const kTGExtraTweakVersion = @TGEXTRA_VERSION;
 
   if (indexPath.section == MESSAGE_HISTORY && indexPath.row == [TGExtraSettingRow featureRowsForSection:MESSAGE_HISTORY].count) {
     [self.navigationController pushViewController:[TGExtraMessageLogViewController new] animated:YES];
+    return;
+  }
+  if (indexPath.section == MESSAGE_HISTORY && indexPath.row == [TGExtraSettingRow featureRowsForSection:MESSAGE_HISTORY].count + 1) {
+    [self.navigationController pushViewController:[TGExtraChatRulesViewController new] animated:YES];
+    return;
+  }
+  if (indexPath.section == CONTENT_ACCESS && indexPath.row == [TGExtraSettingRow featureRowsForSection:CONTENT_ACCESS].count) {
+    [self.navigationController pushViewController:[TGExtraContentSettingsViewController new] animated:YES];
     return;
   }
   if (indexPath.section == SETTINGS_TRANSFER) {

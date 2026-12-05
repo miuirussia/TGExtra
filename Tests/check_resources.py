@@ -18,6 +18,7 @@ expected_features = {
     'kHideDisappearingLabel', 'kVideoToVoice', 'kVideoToRound', 'kIgnorePrivateChatCopyProtection',
     'kDisableDoubleTapReactions', 'kHideRecordingButton', 'kNewsAddedByDefault',
     'kSaveDeletedStories', 'kAudioToVoice', 'kForwardDropAuthor',
+    'kDeletionBanner', 'kProfileChangesLog', 'kHideProxyPromo', 'kConfirmCalls',
 }
 categories = rows[rows.index('+ (NSArray<TGExtraSettingRow *> *)featureRowsForSection:'):rows.index('+ (TGExtraSettingRow *)rowForSection:')]
 feature_keys = re.findall(r'rowWithKey:(\w+)', categories)
@@ -55,7 +56,7 @@ for path in (ROOT / 'Sources').rglob('*'):
         if path.name != 'TLMethodID.swift':
             literals = set(re.findall(r'"(\w+\.\w+)"', path.read_text()))
             assert not literals & {f['name'] for f in api['functions']}, f'Method names must come from TLMethodID.swift: {path}'
-        assert not re.search(r'kConfirmCalls|kDownloadSpeedBoost|kCustomStars|CONFIRM_CALLS|DOWNLOAD_BOOST|CUSTOM_STARS|MxApiCompat', path.read_text()), f'Excluded feature in {path}'
+        assert not re.search(r'kDownloadSpeedBoost|kCustomStars|DOWNLOAD_BOOST|CUSTOM_STARS|MxApiCompat', path.read_text()), f'Excluded feature in {path}'
 with tempfile.TemporaryDirectory() as tmp:
     output = Path(tmp) / 'EmbeddedLangs.h'
     subprocess.run(['python3', str(ROOT / 'generate_langs.py'), '--output', str(output)], check=True, capture_output=True)

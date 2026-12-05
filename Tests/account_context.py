@@ -91,6 +91,6 @@ with tempfile.TemporaryDirectory(prefix='tgextra-account-context-') as directory
     for optimization in ['-Onone', '-O']:
         binary = work / 'tests'
         subprocess.run(['swiftc', optimization, str(ROOT / 'Sources/tgapi/HostValueReader.swift'),
-                        str(ROOT / 'Sources/tgapi/UI/ProfileBridge.swift'), str(main), str(obj),
+                        str(ROOT / 'Sources/tgapi/GhostExceptionPeerId.swift'), str(ROOT / 'Sources/tgapi/UI/ProfileBridge.swift'), str(main), str(obj),
                         '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

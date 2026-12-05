@@ -92,41 +92,24 @@ extension TLParser {
             let changed = MessagePatches.replaceDeletionIds(in: update.record, keeping: ids, settings: packetSettings)
             return (update, changed)
         case let .updateChannelAvailableMessages(data):
+            guard !processingNotificationImport, !usesNativeIncomingDeletions else { return (update, false) }
+            guard keepsDeletedMessage(id: 0, peer: -(1_000_000_000_000 + data.channelId),
+                                      account: processingHistoryAccount, namespace: processingNamespace) else {
+                observeUnprotectedDeletions([data.availableMinId], peer: -(1_000_000_000_000 + data.channelId))
+                return (update, false)
+            }
             guard let noDeletion = MessagePatches.suppressChannelHistoryPruning(update, settings: packetSettings) else { return (update, false) }
             if let account = processingHistoryAccount, data.availableMinId > 0 {
-                loadMarkers()
-                let peer = -(1_000_000_000_000 + data.channelId)
-                let key = MessageKey(account: account, peer: peer, id: 0)
-                let previous = messageMarkers[key, default: 0]
-                messageMarkers[key] = max(messageMarkers[key, default: 0], Int(data.availableMinId))
-                pinChannelSnapshots(account: account, peer: peer, through: data.availableMinId)
-                persistMarkers(key)
-                loadSnapshots()
-                var affected = Set(snapshots.keys.filter {
-                    $0.account == account && $0.peer == peer && $0.namespace == 0 &&
-                        $0.id > previous && $0.id <= data.availableMinId
-                })
-                MessageHistoryArchive.shared.visitSnapshotKeys { source, _ in
-                    if source.account == account && source.peer == peer && source.namespace == 0 &&
-                        source.id > previous && source.id <= data.availableMinId { affected.insert(source) }
-                }
-                for source in affected {
-                    recordMarker(deletedMarker, id: source.id, peer: peer, account: account, namespace: 0)
-                }
-                if !snapshots.isEmpty { writeSnapshots() }
-                let maxId = data.availableMinId
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: NSNotification.Name("TGExtraMessageDeletedRealtime"), object: nil,
-                        userInfo: ["maxId": NSNumber(value: maxId), "account": account,
-                                   "peer": NSNumber(value: peer), "namespace": NSNumber(value: 0)])
-                }
+                recordChannelDeletionRange(data.availableMinId, peer: -(1_000_000_000_000 + data.channelId), account: account)
             }
             return (noDeletion, true)
         case let .updateDeleteMessages(data):
+            guard processingNamespace != 0 || !usesNativeIncomingDeletions else { return (update, false) }
             guard let kept = neutralizeDeletions(data.messages, peer: cloudScope) else { return (update, false) }
             MessagePatches.replaceDeletionIds(in: update.record, keeping: kept, settings: packetSettings)
             return (update, true)
         case let .updateDeleteChannelMessages(data):
+            guard processingNamespace != 0 || !usesNativeIncomingDeletions else { return (update, false) }
             let channelPeer = -(1_000_000_000_000 + data.channelId)
             guard let kept = neutralizeDeletions(data.messages, peer: channelPeer) else { return (update, false) }
             MessagePatches.replaceDeletionIds(in: update.record, keeping: kept, settings: packetSettings)
@@ -166,20 +149,54 @@ extension TLParser {
         }
     }
 
-    static func neutralizeDeletions(_ ids: [Int32], peer: Int64) -> [Int32]? {
+    static func recordChannelDeletionRange(_ maximum: Int32, peer: Int64, account: String) {
+        loadMarkers()
+        let key = MessageKey(account: account, peer: peer, id: 0)
+        let previous = messageMarkers[key, default: 0]
+        messageMarkers[key] = max(messageMarkers[key, default: 0], Int(maximum))
+        pinChannelSnapshots(account: account, peer: peer, through: maximum)
+        persistMarkers(key)
+        loadSnapshots()
+        var affected = Set(snapshots.keys.filter {
+            $0.account == account && $0.peer == peer && $0.namespace == 0 &&
+                $0.id > previous && $0.id <= maximum
+        })
+        MessageHistoryArchive.shared.visitSnapshotKeys { source, _ in
+            if source.account == account && source.peer == peer && source.namespace == 0 &&
+                source.id > previous && source.id <= maximum { affected.insert(source) }
+        }
+        for source in affected {
+            recordMarker(deletedMarker, id: source.id, peer: peer, account: account, namespace: 0)
+        }
+        if !snapshots.isEmpty { writeSnapshots() }
+        let maxId = maximum
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: NSNotification.Name("TGExtraMessageDeletedRealtime"), object: nil,
+                userInfo: ["maxId": NSNumber(value: maxId), "account": account,
+                           "peer": NSNumber(value: peer), "namespace": NSNumber(value: 0)])
+        }
+    }
+
+    static func neutralizeDeletions(_ ids: [Int32], peer: Int64, observeNotices: Bool = true) -> [Int32]? {
+        guard !processingNotificationImport else { return nil }
+        // Incoming cloud updates defer at their switch cases above. Validation
+        // must still restore snapshots before Telegram deletes missing messages
+        // outside ReplayContext (HistoryViewStateValidation.swift).
         let settings = packetSettings
-        guard settings.protectsAnyDeletions else { return nil }
+        guard settings.protectsAnyDeletions || settings.deletionNotices else { return nil }
         let kept = ids.map { id -> Int32 in
             guard id != 0 else { return 0 }
-            let bits = settings.keepDeletedMessages ? 0 : markerBits(id: id, peer: peer, account: processingHistoryAccount, namespace: processingNamespace)
-            let protected = settings.protectsDeletion(disappearing: bits & disappearingMarker != 0,
-                                                     autoDelete: bits & autoDeleteMarker != 0)
+            let bits = markerBits(id: id, peer: peer, account: processingHistoryAccount, namespace: processingNamespace)
+            let protected = keepsDeletedMessage(id: id, peer: peer, account: processingHistoryAccount, namespace: processingNamespace) ||
+                (settings.preventMediaSelfDestruct && bits & disappearingMarker != 0) ||
+                (settings.preventAutoDelete && bits & autoDeleteMarker != 0)
             return protected ? 0 : id
         }
         let live = zip(ids, kept).compactMap { original, replacement in
             original != 0 && replacement == 0 ? original : nil
         }
         live.forEach { addDeletedId($0, peer: peer, account: processingHistoryAccount, namespace: processingNamespace) }
+        if observeNotices { observeUnprotectedDeletions(kept.filter { $0 > 0 }, peer: peer) }
         guard kept != ids else { return nil }
         loadSnapshots()
         if !snapshots.isEmpty { writeSnapshots() }
@@ -196,5 +213,21 @@ extension TLParser {
         }
         diag("anti-revoke: neutralised \(live.count) deletion(s) in the parsed path")
         return kept
+    }
+
+    static func observeUnprotectedDeletions(_ ids: [Int32], peer: Int64) {
+        guard packetSettings.deletionNotices, !processingNotificationImport, processingNamespace == 0,
+              let account = processingHistoryAccount else { return }
+        loadSnapshots()
+        let events = ids.prefix(128).compactMap { id -> [String: Any]? in
+            guard id > 0 else { return nil }
+            let event = deletionEvent(id: id, peer: peer, account: account, namespace: 0)
+            guard shouldShowDeletionBanner(peer: (event["peer"] as? NSNumber)?.int64Value, account: account,
+                                          capturedKind: event["chat"] as? String) else { return nil }
+            return event
+        }
+        if !events.isEmpty {
+            _ = importNotificationEntry(["snapshot": ["settings": [:]], "deletions": events, "noticeOnly": true])
+        }
     }
 }

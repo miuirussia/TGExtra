@@ -30,6 +30,15 @@ final class MessageHistoryStore {
         queue.async(flags: .barrier) { [self] in _ = loadLocked() }
     }
 
+    @discardableResult
+    func flush() -> Bool {
+        queue.sync(flags: .barrier) {
+            guard loadLocked() else { return false }
+            for key in Array(dirty) { persistLocked(key) }
+            return archive.flush()
+        }
+    }
+
     private func loadLocked() -> Bool {
         if loaded { return true }
         let legacy = UserDefaults.standard.dictionary(forKey: storageKey) as? [String: [String: Any]] ?? [:]

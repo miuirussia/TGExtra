@@ -29,7 +29,8 @@ final class SecretChatPolicy: NSObject {
         let defaults = UserDefaults.standard
         switch event {
         case 0: return defaults.bool(forKey: "TGExtraDisableScreenshotNotification")
-        case 1: return defaults.bool(forKey: "TGExtraAntiRevoke")
+        case 1: return defaults.bool(forKey: "TGExtraAntiRevoke") &&
+            ((defaults.object(forKey: "TGExtraAntiRevokePrivate") as? NSNumber)?.boolValue ?? true)
         case 2:
             return peerNamespace == 3 && (defaults.bool(forKey: "TGExtraAntiSelfDestruct") ||
                 defaults.bool(forKey: "TGExtraAntiAutoDelete"))

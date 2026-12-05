@@ -12,3 +12,4 @@ __pycache__/
 
 # Compiled from adjacent C sources before tests and ipatch packaging.
 /Patches/*/payloads/*.bin
+/Patches/notification-calls-v1/RuntimeIncomingPatterns.h

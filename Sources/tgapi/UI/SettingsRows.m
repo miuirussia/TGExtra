@@ -83,6 +83,10 @@
                 subtitle:@"SAVE_DELETED_STORIES_SUBTITLE" icon:@"rectangle.stack.badge.minus"],
             [self rowWithKey:kForwardDropAuthor title:@"FORWARD_DROP_AUTHOR_TITLE"
                 subtitle:@"FORWARD_DROP_AUTHOR_SUBTITLE" icon:@"arrowshape.turn.up.right.fill"],
+            [self rowWithKey:kDeletionBanner title:@"DELETION_BANNER_TITLE"
+                subtitle:@"DELETION_BANNER_SUBTITLE" icon:@"bell.badge"],
+            [self rowWithKey:kProfileChangesLog title:@"PROFILE_CHANGES_TITLE"
+                subtitle:@"PROFILE_CHANGES_SUBTITLE" icon:@"person.text.rectangle"],
         ],
         @(CONTENT_ACCESS): @[
             [self rowWithKey:kDisableForwardRestriction title:@"ENABLE_SAVING_PROTECTED_CONTENT_TITLE"
@@ -115,6 +119,10 @@
                 subtitle:@"HIDE_RECORDING_BUTTON_SUBTITLE" icon:@"mic.slash"],
             [self rowWithKey:kNewsAddedByDefault title:@"NEWS_ADDED_BY_DEFAULT_TITLE"
                 subtitle:@"NEWS_ADDED_BY_DEFAULT_SUBTITLE" icon:@"newspaper"],
+            [self rowWithKey:kHideProxyPromo title:@"HIDE_PROXY_PROMO_TITLE"
+                subtitle:@"HIDE_PROXY_PROMO_SUBTITLE" icon:@"network"],
+            [self rowWithKey:kConfirmCalls title:@"CONFIRM_CALLS_TITLE"
+                subtitle:@"CONFIRM_CALLS_SUBTITLE" icon:@"phone.arrow.up.right"],
         ],
         };
     });

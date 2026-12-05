@@ -1,0 +1,3704 @@
+{
+  "format": "ipatch",
+  "version": 4,
+  "name": "Notification protection and call confirmation",
+  "components": [
+    {
+      "id": "required",
+      "name": "TGExtra",
+      "match": "all_matching",
+      "variants": [
+        {
+          "id": "notification-calls-telegram-v1",
+          "description": "Notification protection and call confirmation",
+          "bundle_ids": [
+            "ph.telegra.Telegraph"
+          ],
+          "binaries": [
+            {
+              "id": "call",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1820,
+                        "sha256": "8fa23e3423fae6e2f2fc6086d8a3c5ff1edd00033f92a78a8a09fbaedb033f18"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.entry",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1820,
+                        "sha256": "8fa23e3423fae6e2f2fc6086d8a3c5ff1edd00033f92a78a8a09fbaedb033f18"
+                      }
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/call-gate.bin",
+                  "size": 212,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 48,
+                      "anchor": "bridge.gate",
+                      "addend": 184
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 60,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 72,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 156,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/call-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "entry.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff0302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "core",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "symbol": {
+                      "name": "_$s12TelegramCore24_internal_deleteMessages11transaction8mediaBox3ids0D5Media37manualAddMessageThreadStatsDifferencey7Postbox11TransactionC_AH0jH0CSayAH0M2IdVGSbyAH0mN3KeyV_S2itcSgtF"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.entry",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 508,
+                        "sha256": "bbc84e2f0228859d61b682fb45fea5257c80cc4e42e0dabf8faf92436ef2205d"
+                      }
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/core-gate.bin",
+                  "size": 200,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 44,
+                      "anchor": "bridge.gate",
+                      "addend": 164
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 56,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 68,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 160,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/core-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "entry.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "e6031eaa"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "postbox",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "import_stub": {
+                      "import": "_$s7Postbox11TransactionC14deleteMessages_12forEachMediaySayAA9MessageIdVG_yAA0G0_pcSgtF",
+                      "dylib": "@rpath/PostboxFramework.framework/PostboxFramework"
+                    }
+                  }
+                },
+                {
+                  "id": "reviewed.core",
+                  "find": {
+                    "symbol": {
+                      "name": "_$s12TelegramCore24_internal_deleteMessages11transaction8mediaBox3ids0D5Media37manualAddMessageThreadStatsDifferencey7Postbox11TransactionC_AH0jH0CSayAH0M2IdVGSbyAH0mN3KeyV_S2itcSgtF"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "sites.bl",
+                  "count": 19,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "bl.0",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 0
+                    }
+                  }
+                },
+                {
+                  "id": "bl.1",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 1
+                    }
+                  }
+                },
+                {
+                  "id": "bl.2",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 2
+                    }
+                  }
+                },
+                {
+                  "id": "bl.3",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 3
+                    }
+                  }
+                },
+                {
+                  "id": "bl.4",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 4
+                    }
+                  }
+                },
+                {
+                  "id": "bl.5",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 5
+                    }
+                  }
+                },
+                {
+                  "id": "bl.6",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 6
+                    }
+                  }
+                },
+                {
+                  "id": "bl.7",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 7
+                    }
+                  }
+                },
+                {
+                  "id": "bl.8",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 8
+                    }
+                  }
+                },
+                {
+                  "id": "bl.9",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 9
+                    }
+                  }
+                },
+                {
+                  "id": "bl.10",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 10
+                    }
+                  }
+                },
+                {
+                  "id": "bl.11",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 11
+                    }
+                  }
+                },
+                {
+                  "id": "bl.12",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 12
+                    }
+                  }
+                },
+                {
+                  "id": "bl.13",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 13
+                    }
+                  }
+                },
+                {
+                  "id": "bl.14",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 14
+                    }
+                  }
+                },
+                {
+                  "id": "bl.15",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 15
+                    }
+                  }
+                },
+                {
+                  "id": "bl.16",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 16
+                    }
+                  }
+                },
+                {
+                  "id": "bl.17",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 17
+                    }
+                  }
+                },
+                {
+                  "id": "bl.18",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 18
+                    }
+                  }
+                },
+                {
+                  "id": "sites.b",
+                  "count": 2,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                },
+                {
+                  "id": "b.0",
+                  "find": {
+                    "select": {
+                      "from": "sites.b",
+                      "index": 0
+                    }
+                  }
+                },
+                {
+                  "id": "b.1",
+                  "find": {
+                    "select": {
+                      "from": "sites.b",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.core.abi",
+                  "at": {
+                    "anchor": "reviewed.core"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 508,
+                        "sha256": "bbc84e2f0228859d61b682fb45fea5257c80cc4e42e0dabf8faf92436ef2205d"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.0",
+                  "at": {
+                    "anchor": "bl.0"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.1",
+                  "at": {
+                    "anchor": "bl.1"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.2",
+                  "at": {
+                    "anchor": "bl.2"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.3",
+                  "at": {
+                    "anchor": "bl.3"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.4",
+                  "at": {
+                    "anchor": "bl.4"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.5",
+                  "at": {
+                    "anchor": "bl.5"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.6",
+                  "at": {
+                    "anchor": "bl.6"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.7",
+                  "at": {
+                    "anchor": "bl.7"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.8",
+                  "at": {
+                    "anchor": "bl.8"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.9",
+                  "at": {
+                    "anchor": "bl.9"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.10",
+                  "at": {
+                    "anchor": "bl.10"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.11",
+                  "at": {
+                    "anchor": "bl.11"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.12",
+                  "at": {
+                    "anchor": "bl.12"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.13",
+                  "at": {
+                    "anchor": "bl.13"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.14",
+                  "at": {
+                    "anchor": "bl.14"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.15",
+                  "at": {
+                    "anchor": "bl.15"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.16",
+                  "at": {
+                    "anchor": "bl.16"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.17",
+                  "at": {
+                    "anchor": "bl.17"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.18",
+                  "at": {
+                    "anchor": "bl.18"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.b.0",
+                  "at": {
+                    "anchor": "b.0"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.b.1",
+                  "at": {
+                    "anchor": "b.1"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/postbox-gate.bin",
+                  "size": 156,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "entry"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "entry"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "redirect.bl.0",
+                  "at": {
+                    "anchor": "bl.0"
+                  },
+                  "expect": {
+                    "bytes": "e2992b94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.1",
+                  "at": {
+                    "anchor": "bl.1"
+                  },
+                  "expect": {
+                    "bytes": "0f192994"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.2",
+                  "at": {
+                    "anchor": "bl.2"
+                  },
+                  "expect": {
+                    "bytes": "21b72894"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.3",
+                  "at": {
+                    "anchor": "bl.3"
+                  },
+                  "expect": {
+                    "bytes": "68942394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.4",
+                  "at": {
+                    "anchor": "bl.4"
+                  },
+                  "expect": {
+                    "bytes": "ee8a2394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.5",
+                  "at": {
+                    "anchor": "bl.5"
+                  },
+                  "expect": {
+                    "bytes": "6b7b2394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.6",
+                  "at": {
+                    "anchor": "bl.6"
+                  },
+                  "expect": {
+                    "bytes": "83fb2294"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.7",
+                  "at": {
+                    "anchor": "bl.7"
+                  },
+                  "expect": {
+                    "bytes": "d5e72194"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.8",
+                  "at": {
+                    "anchor": "bl.8"
+                  },
+                  "expect": {
+                    "bytes": "29171f94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.9",
+                  "at": {
+                    "anchor": "bl.9"
+                  },
+                  "expect": {
+                    "bytes": "bb161f94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.10",
+                  "at": {
+                    "anchor": "bl.10"
+                  },
+                  "expect": {
+                    "bytes": "19901e94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.11",
+                  "at": {
+                    "anchor": "bl.11"
+                  },
+                  "expect": {
+                    "bytes": "c1451594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.12",
+                  "at": {
+                    "anchor": "bl.12"
+                  },
+                  "expect": {
+                    "bytes": "58341594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.13",
+                  "at": {
+                    "anchor": "bl.13"
+                  },
+                  "expect": {
+                    "bytes": "12ed1494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.14",
+                  "at": {
+                    "anchor": "bl.14"
+                  },
+                  "expect": {
+                    "bytes": "aceb1494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.15",
+                  "at": {
+                    "anchor": "bl.15"
+                  },
+                  "expect": {
+                    "bytes": "dfe31494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.16",
+                  "at": {
+                    "anchor": "bl.16"
+                  },
+                  "expect": {
+                    "bytes": "d2181494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.17",
+                  "at": {
+                    "anchor": "bl.17"
+                  },
+                  "expect": {
+                    "bytes": "88181494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.18",
+                  "at": {
+                    "anchor": "bl.18"
+                  },
+                  "expect": {
+                    "bytes": "977a1394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.b.0",
+                  "at": {
+                    "anchor": "b.0"
+                  },
+                  "expect": {
+                    "bytes": "9c5a1e14"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.b.1",
+                  "at": {
+                    "anchor": "b.1"
+                  },
+                  "expect": {
+                    "bytes": "43d00814"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "global",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "import_stub": {
+                      "import": "_$s7Postbox11TransactionC27deleteMessagesWithGlobalIds_12forEachMediaySays5Int32VG_yAA0J0_pcSgtF",
+                      "dylib": "@rpath/PostboxFramework.framework/PostboxFramework"
+                    }
+                  }
+                },
+                {
+                  "id": "caller",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "site",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "caller",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.global.call",
+                  "at": {
+                    "anchor": "site"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/global-gate.bin",
+                  "size": 152,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "entry"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "entry"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "global.adapter",
+                  "at": {
+                    "anchor": "site"
+                  },
+                  "expect": {
+                    "bytes": "85921e94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-global",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "85b74442a88f27d3d4d6134e87d9c5eead8009dbbaee14aa3db076b1fa1f5553"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-global-gate.bin",
+                  "size": 116,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 16,
+                      "anchor": "bridge.gate",
+                      "addend": 88
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 28,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 40,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 84,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-global-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff8302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-messages",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 652,
+                        "sha256": "27ea39ed6225154b3930d81b28677de93c41b94d5d70b460c7a34f23d678877e"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "85b74442a88f27d3d4d6134e87d9c5eead8009dbbaee14aa3db076b1fa1f5553"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 652,
+                        "sha256": "27ea39ed6225154b3930d81b28677de93c41b94d5d70b460c7a34f23d678877e"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-messages-gate.bin",
+                  "size": 116,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 16,
+                      "anchor": "bridge.gate",
+                      "addend": 88
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 28,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 40,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 84,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-messages-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff8302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-range",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 364,
+                        "sha256": "ae0afbb1ef7e759ab388760e3671f004ce81b3aeb99d27a04b0084ae68b43aa4"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "85b74442a88f27d3d4d6134e87d9c5eead8009dbbaee14aa3db076b1fa1f5553"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 364,
+                        "sha256": "ae0afbb1ef7e759ab388760e3671f004ce81b3aeb99d27a04b0084ae68b43aa4"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-range-gate.bin",
+                  "size": 148,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-range-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ffc301d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "notification-calls-swiftgram-v1",
+          "description": "Notification protection and call confirmation",
+          "bundle_ids": [
+            "app.swiftgram.ios"
+          ],
+          "binaries": [
+            {
+              "id": "call",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1820,
+                        "sha256": "e4e6b5ed96a0dfc8801838d2f6b533a8d9e0af41940dde18c28fedf74840c517"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.entry",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1820,
+                        "sha256": "e4e6b5ed96a0dfc8801838d2f6b533a8d9e0af41940dde18c28fedf74840c517"
+                      }
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/call-gate.bin",
+                  "size": 212,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 48,
+                      "anchor": "bridge.gate",
+                      "addend": 184
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 60,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 72,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 156,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/call-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "entry.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff0302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "core",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "symbol": {
+                      "name": "_$s12TelegramCore24_internal_deleteMessages11transaction8mediaBox3ids0D5Media37manualAddMessageThreadStatsDifferencey7Postbox11TransactionC_AH0jH0CSayAH0M2IdVGSbyAH0mN3KeyV_S2itcSgtF"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.entry",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 508,
+                        "sha256": "bbc84e2f0228859d61b682fb45fea5257c80cc4e42e0dabf8faf92436ef2205d"
+                      }
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/core-gate.bin",
+                  "size": 200,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 44,
+                      "anchor": "bridge.gate",
+                      "addend": 164
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 56,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 68,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 160,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/core-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "entry.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "e6031eaa"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "postbox",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "import_stub": {
+                      "import": "_$s7Postbox11TransactionC14deleteMessages_12forEachMediaySayAA9MessageIdVG_yAA0G0_pcSgtF",
+                      "dylib": "@rpath/PostboxFramework.framework/PostboxFramework"
+                    }
+                  }
+                },
+                {
+                  "id": "reviewed.core",
+                  "find": {
+                    "symbol": {
+                      "name": "_$s12TelegramCore24_internal_deleteMessages11transaction8mediaBox3ids0D5Media37manualAddMessageThreadStatsDifferencey7Postbox11TransactionC_AH0jH0CSayAH0M2IdVGSbyAH0mN3KeyV_S2itcSgtF"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                },
+                {
+                  "id": "sites.bl",
+                  "count": 19,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "bl.0",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 0
+                    }
+                  }
+                },
+                {
+                  "id": "bl.1",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 1
+                    }
+                  }
+                },
+                {
+                  "id": "bl.2",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 2
+                    }
+                  }
+                },
+                {
+                  "id": "bl.3",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 3
+                    }
+                  }
+                },
+                {
+                  "id": "bl.4",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 4
+                    }
+                  }
+                },
+                {
+                  "id": "bl.5",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 5
+                    }
+                  }
+                },
+                {
+                  "id": "bl.6",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 6
+                    }
+                  }
+                },
+                {
+                  "id": "bl.7",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 7
+                    }
+                  }
+                },
+                {
+                  "id": "bl.8",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 8
+                    }
+                  }
+                },
+                {
+                  "id": "bl.9",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 9
+                    }
+                  }
+                },
+                {
+                  "id": "bl.10",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 10
+                    }
+                  }
+                },
+                {
+                  "id": "bl.11",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 11
+                    }
+                  }
+                },
+                {
+                  "id": "bl.12",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 12
+                    }
+                  }
+                },
+                {
+                  "id": "bl.13",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 13
+                    }
+                  }
+                },
+                {
+                  "id": "bl.14",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 14
+                    }
+                  }
+                },
+                {
+                  "id": "bl.15",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 15
+                    }
+                  }
+                },
+                {
+                  "id": "bl.16",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 16
+                    }
+                  }
+                },
+                {
+                  "id": "bl.17",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 17
+                    }
+                  }
+                },
+                {
+                  "id": "bl.18",
+                  "find": {
+                    "select": {
+                      "from": "sites.bl",
+                      "index": 18
+                    }
+                  }
+                },
+                {
+                  "id": "sites.b",
+                  "count": 2,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                },
+                {
+                  "id": "b.0",
+                  "find": {
+                    "select": {
+                      "from": "sites.b",
+                      "index": 0
+                    }
+                  }
+                },
+                {
+                  "id": "b.1",
+                  "find": {
+                    "select": {
+                      "from": "sites.b",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.core.abi",
+                  "at": {
+                    "anchor": "reviewed.core"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 508,
+                        "sha256": "bbc84e2f0228859d61b682fb45fea5257c80cc4e42e0dabf8faf92436ef2205d"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.0",
+                  "at": {
+                    "anchor": "bl.0"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.1",
+                  "at": {
+                    "anchor": "bl.1"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.2",
+                  "at": {
+                    "anchor": "bl.2"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.3",
+                  "at": {
+                    "anchor": "bl.3"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.4",
+                  "at": {
+                    "anchor": "bl.4"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.5",
+                  "at": {
+                    "anchor": "bl.5"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.6",
+                  "at": {
+                    "anchor": "bl.6"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.7",
+                  "at": {
+                    "anchor": "bl.7"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.8",
+                  "at": {
+                    "anchor": "bl.8"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.9",
+                  "at": {
+                    "anchor": "bl.9"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.10",
+                  "at": {
+                    "anchor": "bl.10"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.11",
+                  "at": {
+                    "anchor": "bl.11"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.12",
+                  "at": {
+                    "anchor": "bl.12"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.13",
+                  "at": {
+                    "anchor": "bl.13"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.14",
+                  "at": {
+                    "anchor": "bl.14"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.15",
+                  "at": {
+                    "anchor": "bl.15"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.16",
+                  "at": {
+                    "anchor": "bl.16"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.17",
+                  "at": {
+                    "anchor": "bl.17"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bl.18",
+                  "at": {
+                    "anchor": "bl.18"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.b.0",
+                  "at": {
+                    "anchor": "b.0"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                },
+                {
+                  "id": "verify.b.1",
+                  "at": {
+                    "anchor": "b.1"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "b"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/postbox-gate.bin",
+                  "size": 156,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "entry"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "entry"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "redirect.bl.0",
+                  "at": {
+                    "anchor": "bl.0"
+                  },
+                  "expect": {
+                    "bytes": "78902b94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.1",
+                  "at": {
+                    "anchor": "bl.1"
+                  },
+                  "expect": {
+                    "bytes": "6b0f2994"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.2",
+                  "at": {
+                    "anchor": "bl.2"
+                  },
+                  "expect": {
+                    "bytes": "eeac2894"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.3",
+                  "at": {
+                    "anchor": "bl.3"
+                  },
+                  "expect": {
+                    "bytes": "7bea2394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.4",
+                  "at": {
+                    "anchor": "bl.4"
+                  },
+                  "expect": {
+                    "bytes": "01e12394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.5",
+                  "at": {
+                    "anchor": "bl.5"
+                  },
+                  "expect": {
+                    "bytes": "7ed12394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.6",
+                  "at": {
+                    "anchor": "bl.6"
+                  },
+                  "expect": {
+                    "bytes": "21512394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.7",
+                  "at": {
+                    "anchor": "bl.7"
+                  },
+                  "expect": {
+                    "bytes": "7b3d2294"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.8",
+                  "at": {
+                    "anchor": "bl.8"
+                  },
+                  "expect": {
+                    "bytes": "6e6c1f94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.9",
+                  "at": {
+                    "anchor": "bl.9"
+                  },
+                  "expect": {
+                    "bytes": "006c1f94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.10",
+                  "at": {
+                    "anchor": "bl.10"
+                  },
+                  "expect": {
+                    "bytes": "4fe51e94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.11",
+                  "at": {
+                    "anchor": "bl.11"
+                  },
+                  "expect": {
+                    "bytes": "c1a61594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.12",
+                  "at": {
+                    "anchor": "bl.12"
+                  },
+                  "expect": {
+                    "bytes": "7a961594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.13",
+                  "at": {
+                    "anchor": "bl.13"
+                  },
+                  "expect": {
+                    "bytes": "334f1594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.14",
+                  "at": {
+                    "anchor": "bl.14"
+                  },
+                  "expect": {
+                    "bytes": "cd4d1594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.15",
+                  "at": {
+                    "anchor": "bl.15"
+                  },
+                  "expect": {
+                    "bytes": "00461594"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.16",
+                  "at": {
+                    "anchor": "bl.16"
+                  },
+                  "expect": {
+                    "bytes": "dc7a1494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.17",
+                  "at": {
+                    "anchor": "bl.17"
+                  },
+                  "expect": {
+                    "bytes": "927a1494"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.bl.18",
+                  "at": {
+                    "anchor": "bl.18"
+                  },
+                  "expect": {
+                    "bytes": "42dc1394"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.b.0",
+                  "at": {
+                    "anchor": "b.0"
+                  },
+                  "expect": {
+                    "bytes": "d1af1e14"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "redirect.b.1",
+                  "at": {
+                    "anchor": "b.1"
+                  },
+                  "expect": {
+                    "bytes": "f6290914"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "global",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "import_stub": {
+                      "import": "_$s7Postbox11TransactionC27deleteMessagesWithGlobalIds_12forEachMediaySays5Int32VG_yAA0J0_pcSgtF",
+                      "dylib": "@rpath/PostboxFramework.framework/PostboxFramework"
+                    }
+                  }
+                },
+                {
+                  "id": "caller",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "site",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "caller",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "reviewed.global.call",
+                  "at": {
+                    "anchor": "site"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/global-gate.bin",
+                  "size": 152,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "entry"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "entry"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "global.adapter",
+                  "at": {
+                    "anchor": "site"
+                  },
+                  "expect": {
+                    "bytes": "bbe71e94"
+                  },
+                  "replace": {
+                    "bytes": "00000094",
+                    "relocations": [
+                      {
+                        "type": "bl",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-global",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "82d6f94bf36b5f0c2342f55a3104c36695a65aee946b634ab01529e67c900b01"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 416,
+                        "sha256": "486c24cf6b3510bec20f9fb62a098697de9d6ab34c623cfdbd930a656a199a09"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-global-gate.bin",
+                  "size": 116,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 16,
+                      "anchor": "bridge.gate",
+                      "addend": 88
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 28,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 40,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 84,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-global-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff8302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-messages",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 652,
+                        "sha256": "27ea39ed6225154b3930d81b28677de93c41b94d5d70b460c7a34f23d678877e"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "82d6f94bf36b5f0c2342f55a3104c36695a65aee946b634ab01529e67c900b01"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 652,
+                        "sha256": "27ea39ed6225154b3930d81b28677de93c41b94d5d70b460c7a34f23d678877e"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-messages-gate.bin",
+                  "size": 116,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 16,
+                      "anchor": "bridge.gate",
+                      "addend": 88
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 28,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 40,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 84,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-messages-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ff8302d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "incoming-range",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 4096,
+              "anchors": [
+                {
+                  "id": "entry",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 364,
+                        "sha256": "ae0afbb1ef7e759ab388760e3671f004ce81b3aeb99d27a04b0084ae68b43aa4"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "rest",
+                  "find": {
+                    "select": {
+                      "from": "entry",
+                      "index": 0
+                    }
+                  },
+                  "offset_bytes": 4
+                },
+                {
+                  "id": "dispatcher",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 6292,
+                        "sha256": "82d6f94bf36b5f0c2342f55a3104c36695a65aee946b634ab01529e67c900b01"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.call",
+                  "count": 1,
+                  "find": {
+                    "calls": {
+                      "to": "entry",
+                      "within": "dispatcher",
+                      "instruction": "bl"
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "incoming.replay.abi",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 364,
+                        "sha256": "ae0afbb1ef7e759ab388760e3671f004ce81b3aeb99d27a04b0084ae68b43aa4"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "incoming.only",
+                  "at": {
+                    "anchor": "incoming.call"
+                  },
+                  "assert": {
+                    "branch": {
+                      "to": "entry",
+                      "instruction": "bl"
+                    }
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.gate",
+                  "source": "payloads/incoming-range-gate.bin",
+                  "size": 148,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 28,
+                      "anchor": "bridge.gate",
+                      "addend": 120
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 40,
+                      "anchor": "import.dlsym"
+                    },
+                    {
+                      "type": "adrp_add",
+                      "offset": 52,
+                      "anchor": "bridge.trampoline"
+                    },
+                    {
+                      "type": "b",
+                      "offset": 116,
+                      "anchor": "bridge.trampoline"
+                    }
+                  ]
+                },
+                {
+                  "id": "bridge.trampoline",
+                  "source": "payloads/incoming-range-trampoline.bin",
+                  "size": 8,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "entry",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "b",
+                      "offset": 4,
+                      "anchor": "rest"
+                    }
+                  ]
+                }
+              ],
+              "edits": [
+                {
+                  "id": "incoming.replay.adapter",
+                  "at": {
+                    "anchor": "entry"
+                  },
+                  "expect": {
+                    "bytes": "ffc301d1"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.gate"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ enum MessagePatches {
         case bypassForwarding = "disableForwardRestriction"
         case bypassPrivateCopy = "TGExtraIgnorePrivateChatCopyProtection"
         case keepDeletedMessages = "TGExtraAntiRevoke"
+        case deletionNotices = "TGExtraDeletionBanner"
         case keepEditHistory = "TGExtraAntiEdit"
         case hideDisappearingLabel = "TGExtraHideDisappearingLabel"
         case videoToVoice = "TGExtraVideoToVoice"
@@ -41,6 +42,7 @@ enum MessagePatches {
         var bypassForwarding: Bool { enabled(.bypassForwarding) }
         var bypassPrivateCopy: Bool { enabled(.bypassPrivateCopy) }
         var keepDeletedMessages: Bool { enabled(.keepDeletedMessages) }
+        var deletionNotices: Bool { enabled(.deletionNotices) }
         var keepEditHistory: Bool { enabled(.keepEditHistory) }
         var hideDisappearingLabel: Bool { enabled(.hideDisappearingLabel) }
         var videoToVoice: Bool { enabled(.videoToVoice) }
@@ -55,7 +57,7 @@ enum MessagePatches {
         var tracksContentReads: Bool { hideMentionReads || hideReactionReads || hideVoiceReads || preventMediaSelfDestruct }
         var filtersContentReceipts: Bool { preventMediaSelfDestruct || (ghostMode && (hideMentionReads || hideReactionReads || hideVoiceReads)) }
         var processesMessages: Bool {
-            protectsAnyDeletions || bypassForwarding || bypassPrivateCopy || keepEditHistory || tracksContentReads || saveDeletedStories
+            protectsAnyDeletions || deletionNotices || bypassForwarding || bypassPrivateCopy || keepEditHistory || tracksContentReads || saveDeletedStories
         }
 
         func protectsDeletion(disappearing: Bool, autoDelete: Bool) -> Bool {

@@ -105,7 +105,7 @@ final class ProfileBridge: NSObject {
 
     @objc static func getDisplayedPeerIdFromNode(_ node: Any) -> NSNumber? {
         guard let peer = HostValueReader.storedField("softCopyPeer", in: node) else { return nil }
-        return extractId(fromPeer: peer)
+        return GhostExceptionPeerId.displayedKey(in: peer).map(NSNumber.init(value:))
     }
 
     @objc static func getPeerIdFromNode(_ node: Any) -> NSNumber? {

@@ -4,6 +4,7 @@
 #import "TGExtraLocalization.h"
 #import "EditHistoryViewController.h"
 #import "../Headers.h"
+#import "EventNavigation.h"
 
 #define TGLoc(key) [TGExtraLocalization localizedStringForKey:(key)]
 
@@ -24,7 +25,7 @@
     self.title = TGLoc(@"MESSAGE_LOG_TITLE");
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 110;
-    self.filter = [[UISegmentedControl alloc] initWithItems:@[TGLoc(@"MESSAGE_LOG_ALL"), TGLoc(@"MESSAGE_LOG_DELETED"), TGLoc(@"MESSAGE_LOG_EDITED")]];
+    self.filter = [[UISegmentedControl alloc] initWithItems:@[TGLoc(@"MESSAGE_LOG_ALL"), TGLoc(@"MESSAGE_LOG_DELETED"), TGLoc(@"MESSAGE_LOG_EDITED"), TGLoc(@"PROFILE_CHANGES_TITLE")]];
     self.filter.selectedSegmentIndex = 0;
     self.filter.accessibilityLabel = TGLoc(@"MESSAGE_LOG_FILTER");
     [self.filter addTarget:self action:@selector(filterChanged) forControlEvents:UIControlEventValueChanged];
@@ -77,7 +78,7 @@
 }
 
 - (void)filterChanged {
-    NSString *kind = self.filter.selectedSegmentIndex == 1 ? @"deleted" : self.filter.selectedSegmentIndex == 2 ? @"edited" : nil;
+    NSString *kind = self.filter.selectedSegmentIndex == 1 ? @"deleted" : self.filter.selectedSegmentIndex == 2 ? @"edited" : self.filter.selectedSegmentIndex == 3 ? @"profile" : nil;
     NSMutableArray *entries = [NSMutableArray new];
     for (NSDictionary *entry in self.allEntries) {
         if ((!kind || [entry[@"kind"] isEqual:kind]) && (!self.account || [entry[@"account"] isEqual:self.account])) [entries addObject:entry];
@@ -137,12 +138,14 @@
     UITableViewCell *cell = TGExtraNormalSettingsCell(tableView);
     NSDictionary *entry = self.entries[indexPath.row];
     BOOL deleted = [entry[@"kind"] isEqual:@"deleted"];
+    BOOL profile = [entry[@"kind"] isEqual:@"profile"];
     NSString *peer = [entry[@"name"] length] ? entry[@"name"] : [NSString stringWithFormat:@"ID %@", entry[@"peer"]];
-    cell.textLabel.text = [NSString stringWithFormat:@"%@ · %@", peer, TGLoc(deleted ? @"MESSAGE_LOG_DELETED" : @"MESSAGE_LOG_EDITED")];
+    cell.textLabel.text = [NSString stringWithFormat:@"%@ · %@", peer, TGLoc(profile ? @"PROFILE_CHANGES_TITLE" : deleted ? @"MESSAGE_LOG_DELETED" : @"MESSAGE_LOG_EDITED")];
     NSString *body = [entry[@"text"] length] ? entry[@"text"] : TGLoc(@"MESSAGE_LOG_NO_TEXT");
+    if (profile) body = [self profileChangeText:entry];
     cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ · %@\n%@", self.accountNames[entry[@"account"]], [self entryDate:entry], body];
     cell.detailTextLabel.numberOfLines = 4;
-    cell.imageView.image = [UIImage systemImageNamed:deleted ? @"trash" : @"pencil"];
+    cell.imageView.image = [UIImage systemImageNamed:profile ? @"person" : deleted ? @"trash" : @"pencil"];
     cell.imageView.tintColor = deleted ? UIColor.systemRedColor : UIColor.systemBlueColor;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
@@ -151,6 +154,13 @@
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     NSDictionary *entry = self.entries[indexPath.row];
+    if ([entry[@"kind"] isEqual:@"profile"]) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:TGLoc(@"PROFILE_CHANGES_TITLE")
+            message:[self profileChangeText:entry] preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:TGLoc(@"CLOSE") style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
     NSArray *details = [TLParser editRevisionDetailsForId:entry[@"id"] peer:entry[@"peer"] account:entry[@"account"] messageNamespace:entry[@"namespace"]];
     if ([entry[@"kind"] isEqual:@"edited"] && details.count > 1) {
         NSArray *versions = [details valueForKey:@"text"];
@@ -166,6 +176,34 @@
     }]];
     [alert addAction:[UIAlertAction actionWithTitle:TGLoc(@"CLOSE") style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (NSString *)profileChangeText:(NSDictionary *)entry {
+    NSString *field = entry[@"field"];
+    if ([field isEqual:@"photo"]) return TGLoc([entry[@"text"] length] ? @"PROFILE_PHOTO_CHANGED" : @"PROFILE_PHOTO_REMOVED");
+    return [NSString stringWithFormat:@"%@: %@ → %@", TGLoc([field isEqual:@"username"] ? @"PROFILE_FIELD_USERNAME" : @"PROFILE_FIELD_NAME"),
+        [entry[@"old"] length] ? entry[@"old"] : @"—", [entry[@"text"] length] ? entry[@"text"] : @"—"];
+}
+
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point {
+    NSDictionary *entry = self.entries[indexPath.row];
+    if (![entry[@"peer"] longLongValue]) return nil;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray *suggested) {
+        UIAction *open = [UIAction actionWithTitle:TGLoc(@"MESSAGE_LOG_OPEN_CHAT") image:[UIImage systemImageNamed:@"arrow.up.forward.app"] identifier:nil handler:^(UIAction *action) {
+            [self dismissViewControllerAnimated:YES completion:^{ TGExtraOpenEventChat(entry); }];
+        }];
+        NSNumber *peer = entry[@"peer"];
+        NSArray *saved = [NSUserDefaults.standardUserDefaults arrayForKey:kAntiRevokeExcludedPeers] ?: @[];
+        BOOL excluded = [saved containsObject:peer];
+        UIAction *exclude = [UIAction actionWithTitle:TGLoc(excluded ? @"CHAT_INCLUDE" : @"CHAT_EXCLUDE") image:nil identifier:nil handler:^(UIAction *action) {
+            NSMutableArray *values = [( [NSUserDefaults.standardUserDefaults arrayForKey:kAntiRevokeExcludedPeers] ?: @[] ) mutableCopy];
+            if (excluded) [values removeObject:peer]; else if (values.count < 1000) [values addObject:peer];
+            NSArray *previous = [NSUserDefaults.standardUserDefaults arrayForKey:kAntiRevokeExcludedPeers] ?: @[];
+            [NSUserDefaults.standardUserDefaults setObject:values forKey:kAntiRevokeExcludedPeers];
+            if (!TGExtraSavePreferences()) [NSUserDefaults.standardUserDefaults setObject:previous forKey:kAntiRevokeExcludedPeers];
+        }];
+        return [UIMenu menuWithTitle:@"" children:@[open, exclude]];
+    }];
 }
 
 - (void)clearLog {

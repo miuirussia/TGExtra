@@ -2,13 +2,78 @@
 """Package a DEB with client components, or update an existing ipatch package."""
 import argparse
 import copy
+import io
 import json
+import lzma
 import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
 import tempfile
+import tarfile
 import zipfile
+
+
+def extension_from_deb(data):
+    """Use the already-built payload, including in the toolchain-free CI job."""
+    offset = 8
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        if len(header) != 60 or header[58:] != b'`\n':
+            raise ValueError('invalid DEB member header')
+        size = int(header[48:58])
+        start = offset + 60
+        if size < 0 or start + size > len(data):
+            raise ValueError('invalid DEB member size')
+        name = header[:16].decode('ascii').strip().rstrip('/')
+        if name.startswith('data.tar'):
+            body = data[start:start + size]
+            if name.endswith('.lzma'):
+                body = lzma.decompress(body)
+            with tarfile.open(fileobj=io.BytesIO(body), mode='r:*') as archive:
+                matches = [e for e in archive if PurePosixPath(e.name).name == 'TGExtraExtension.dylib'
+                           and 'DynamicLibraries' in PurePosixPath(e.name).parts]
+                if len(matches) != 1 or not matches[0].isfile() or matches[0].size > 4 * 1024 * 1024:
+                    raise ValueError('DEB must contain one built TGExtraExtension.dylib; rebuild the DEB first')
+                return archive.extractfile(matches[0]).read()
+        offset = start + size + size % 2
+    raise ValueError('DEB has no extension payload; rebuild the DEB first')
+
+
+def sideload_deb(data):
+    """Keep the extension bridge out of the MAIN app's automatic DEB injection."""
+    if len(data) < 68:  # Existing metadata-only package fixtures.
+        return data
+    members, offset = [], 8
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        if len(header) != 60 or header[58:] != b'`\n':
+            raise ValueError('invalid DEB member header')
+        size = int(header[48:58])
+        start = offset + 60
+        if size < 0 or start + size > len(data):
+            raise ValueError('invalid DEB member size')
+        body = data[start:start + size]
+        name = header[:16].decode('ascii').strip().rstrip('/')
+        if name.startswith('data.tar'):
+            tar_data = lzma.decompress(body) if name.endswith('.lzma') else body
+            with tarfile.open(fileobj=io.BytesIO(tar_data), mode='r:*') as archive:
+                entries = archive.getmembers()
+                excluded = {e.name for e in entries if PurePosixPath(e.name).name in
+                            {'TGExtraExtension.dylib', 'TGExtraExtension.plist'} and
+                            'DynamicLibraries' in PurePosixPath(e.name).parts}
+                if excluded:
+                    output = io.BytesIO()
+                    with tarfile.open(fileobj=output, mode='w:gz') as filtered:
+                        for entry in entries:
+                            if entry.name not in excluded:
+                                filtered.addfile(entry, archive.extractfile(entry) if entry.isfile() else None)
+                    body = output.getvalue()
+                    header = b'data.tar.gz/'.ljust(16) + header[16:]
+        header = header[:48] + str(len(body)).encode().ljust(10) + header[58:]
+        members.append(header + body + (b'\n' if len(body) % 2 else b''))
+        offset = start + size + size % 2
+    return b'!<arch>\n' + b''.join(members)
 
 
 def relative_path(value):
@@ -183,7 +248,7 @@ def write_archive(output, value, files):
         staged.unlink(missing_ok=True)
 
 
-def package(output, deb=None, patches=None, base=None, merges=(), retire_patches=None):
+def package(output, deb=None, patches=None, base=None, merges=(), retire_patches=None, extension_dylib=None):
     if (deb is None) == (base is None):
         raise ValueError('provide exactly one of deb or base')
     if base:
@@ -199,7 +264,7 @@ def package(output, deb=None, patches=None, base=None, merges=(), retire_patches
         if deb.suffix != '.deb' or not data.startswith(b'!<arch>\n'):
             raise ValueError('expected a Debian archive')
         tweak = 'tweaks/'+deb.name
-        tweaks, files = [tweak], {tweak: data}
+        tweaks, files = [tweak], {tweak: sideload_deb(data)}
         value = {'format': 'ipatch', 'version': 4, 'name': 'TGExtra', 'components': []}
     collections = []
     if patches:
@@ -244,9 +309,38 @@ def package(output, deb=None, patches=None, base=None, merges=(), retire_patches
             keys = {variant_key(item) for c in retired if c['id'] == component['id']
                     for item in c['variants'] if set(item['bundle_ids']) <= portable_ids}
             component['variants'] = [item for item in component['variants'] if variant_key(item) not in keys]
+    if extension_dylib:
+        # Ship the built payload and its explicit pre-signing installer once.
+        installer = Path(__file__).parent / 'Extensions/install.py'
+        # An explicit installer bundle is data; iPatch does not auto-inject it.
+        # Never put this dylib in tweaks: its Rust bridge would collide with the
+        # application's bridge. Jailbreak DEBs keep their separate filter/dylib.
+        bundle = io.BytesIO()
+        with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('TGExtraExtension.dylib', extension_dylib if isinstance(extension_dylib, bytes) else extension_dylib.read_bytes())
+            archive.writestr('install.py', installer.read_bytes())
+        extension_files = {'extensions/TGExtraExtensionInstaller.zip': bundle.getvalue()}
+        files.update(extension_files)
+        candidates = []
+        for component in value['components']:
+            if not component.get('optional'):
+                for item in component['variants']:
+                    candidates.append(item)
+                    resources = item.setdefault('resources', [])
+                    resources[:] = [r for r in resources if r.get('destination') != 'TGExtraExtensionInstaller.zip']
+        # Native TL is the single common variant for supported clients. Repeating
+        # a resource across composable Rust/secret variants conflicts in iPatch.
+        target = next((v for v in candidates if v['id'] == 'native-tl-v1'), candidates[0] if candidates else None)
+        if target is None:
+            raise ValueError('extension installer requires a mandatory client variant')
+        target['resources'].append({'source': 'extensions/TGExtraExtensionInstaller.zip',
+                                    'destination': 'TGExtraExtensionInstaller.zip'})
     write_archive(output, value, files)
     count = sum(len(c['variants']) for c in value['components'])
     print(f'Created {output}: ipatch v4, {count} client variants')
+    if extension_dylib:
+        print('Extension installer bundle included. Before final IPA signing: extract '
+              '<App.app>/TGExtraExtensionInstaller.zip, then run its install.py --app <App.app>.')
 
 
 if __name__ == '__main__':
@@ -259,8 +353,15 @@ if __name__ == '__main__':
     parser.add_argument('--merge', nargs='*', type=Path, default=[])
     parser.add_argument('--retire-patches', type=Path,
                         help='remove these exact hash-pinned variant identities when packaging portable replacements')
+    parser.add_argument('--extension-dylib', type=Path, help='prebuilt TGExtraExtension.dylib; otherwise extract it from the DEB')
+    parser.add_argument('--without-extensions', action='store_true', help='explicitly omit extension integration')
     args = parser.parse_args()
     try:
-        package(args.output, args.deb, args.patches, args.base, args.merge, args.retire_patches)
+        extension_dylib = args.extension_dylib
+        if args.without_extensions and extension_dylib:
+            raise ValueError('--without-extensions conflicts with --extension-dylib')
+        if args.deb and not args.without_extensions and extension_dylib is None:
+            extension_dylib = extension_from_deb(args.deb.read_bytes())
+        package(args.output, args.deb, args.patches, args.base, args.merge, args.retire_patches, extension_dylib)
     except (ValueError, KeyError, zipfile.BadZipFile) as error:
         parser.exit(1, f'ipatch packaging: {error}\n')

@@ -1,6 +1,9 @@
 #import "RustBridge.h"
 #import "Headers.h"
 #import "ForwardCopy.h"
+#if !defined(TGEXTRA_TESTING) && !TGEXTRA_EXTENSION_TARGET
+#import "ContentSettings.h"
+#endif
 #import <dlfcn.h>
 #import <mach-o/loader.h>
 #import <os/lock.h>
@@ -558,6 +561,10 @@ static void receiveEvent(void *context, uint64_t handle, const TGERustEvent *eve
             original(engine, session, request); return;
         }
         NSData *payload = [NSData dataWithBytes:request->body.data length:request->body.length];
+#if !defined(TGEXTRA_TESTING) && !TGEXTRA_EXTENSION_TARGET
+        if (state.service && [TLParser isAccountServicePayload:payload])
+            TGExtraRegisterContentSettingsService((id)state.service);
+#endif
         TGERustPending *pending = [TGERustPending new];
         pending.send = original;
         pending.payload = TGExtraRewriteRequestPayload(payload);

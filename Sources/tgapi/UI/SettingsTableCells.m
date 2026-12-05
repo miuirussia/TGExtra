@@ -31,11 +31,20 @@
   if (indexPath.section == SETTINGS_TRANSFER || indexPath.section == MESSAGE_HISTORY) {
     cell = TGExtraNormalSettingsCell(tableView);
     BOOL journal = indexPath.section == MESSAGE_HISTORY;
+    BOOL rules = journal && indexPath.row == [TGExtraSettingRow featureRowsForSection:MESSAGE_HISTORY].count + 1;
     BOOL exporting = indexPath.row == 0;
-    cell.textLabel.text = TGLoc(journal ? @"MESSAGE_LOG_TITLE" : exporting ? @"SETTINGS_EXPORT_TITLE" : @"SETTINGS_IMPORT_TITLE");
-    cell.detailTextLabel.text = TGLoc(journal ? @"MESSAGE_LOG_SUBTITLE" : exporting ? @"SETTINGS_EXPORT_SUBTITLE" : @"SETTINGS_IMPORT_SUBTITLE");
+    cell.textLabel.text = TGLoc(rules ? @"CHAT_RULES_TITLE" : journal ? @"MESSAGE_LOG_TITLE" : exporting ? @"SETTINGS_EXPORT_TITLE" : @"SETTINGS_IMPORT_TITLE");
+    cell.detailTextLabel.text = TGLoc(rules ? @"CHAT_RULES_SUBTITLE" : journal ? @"MESSAGE_LOG_SUBTITLE" : exporting ? @"SETTINGS_EXPORT_SUBTITLE" : @"SETTINGS_IMPORT_SUBTITLE");
     cell.imageView.image = [UIImage systemImageNamed:journal ? @"list.bullet.rectangle" : exporting ? @"square.and.arrow.up" : @"square.and.arrow.down"];
     cell.imageView.tintColor = [self dynamicColorBW];
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
+  }
+  if (indexPath.section == CONTENT_ACCESS) {
+    cell = TGExtraNormalSettingsCell(tableView);
+    cell.textLabel.text = TGLoc(@"SENSITIVE_CONTENT_TITLE");
+    cell.detailTextLabel.text = TGLoc(@"SENSITIVE_CONTENT_SUBTITLE");
+    cell.imageView.image = [UIImage systemImageNamed:@"eye.trianglebadge.exclamationmark"];
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
   }

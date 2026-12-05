@@ -71,7 +71,7 @@ void TGExtraUpdateGhostExceptionButton(ASDisplayNode *node, long long peerId) {}
             '-Xlinker', '-rpath', '-Xlinker', '/System/iOSSupport/System/Library/Frameworks',
             str(ROOT / 'Sources/tgapi/HostValueReader.swift'),
             str(ROOT / 'Sources/tgapi/HostAccountReader.swift'),
-            str(ROOT / 'Sources/tgapi/UI/ProfileBridge.swift'),
+            str(ROOT / 'Sources/tgapi/GhostExceptionPeerId.swift'), str(ROOT / 'Sources/tgapi/UI/ProfileBridge.swift'),
             str(main), *map(str, objects), '-o', str(binary),
         ], env=environment, check=True)
         subprocess.run([str(binary)], check=True, timeout=30)

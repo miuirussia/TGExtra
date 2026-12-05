@@ -66,6 +66,15 @@ jobs:
         with:
           ref: ${{ env.BUILD_REF }}
 
+      - name: Download tested native adapter metadata
+        uses: actions/download-artifact@v8
+        with:
+          name: compiled-payloads
+          path: .build/compiled-patches
+
+      - name: Use runtime patterns from the tested payload compiler
+        run: cp .build/compiled-patches/notification-calls-v1/RuntimeIncomingPatterns.h Sources/tgapi/NativeIncomingProfiles.h
+
       - name: Install Theos dependencies
         shell: bash
         run: |

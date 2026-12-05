@@ -18,9 +18,9 @@ $(TWEAK_NAME)_CFLAGS = -fobjc-arc -ISources/tgapiC/include -Wno-deprecated-decla
 # Keep Swift and Objective-C class metadata signing consistent on arm64e.
 ifeq ($(THEOS_CURRENT_ARCH),arm64e)
 $(TWEAK_NAME)_CFLAGS += -fptrauth-objc-class-ro
-$(TWEAK_NAME)_SWIFTFLAGS += -sign-class-ro
+$(TWEAK_NAME)_SWIFTFLAGS += -Xfrontend -sign-class-ro -Xcc -fptrauth-objc-class-ro
 endif
-$(TWEAK_NAME)_FRAMEWORKS = CoreServices UIKit QuartzCore CoreLocation MapKit AVFoundation Photos Intents CryptoKit UniformTypeIdentifiers
+$(TWEAK_NAME)_FRAMEWORKS = CoreServices UIKit QuartzCore CoreLocation MapKit AVFoundation Photos Intents CryptoKit UniformTypeIdentifiers UserNotifications ImageIO
 $(TWEAK_NAME)_LIBRARIES = z sqlite3
 $(TWEAK_NAME)_LOGOS_DEFAULT_GENERATOR = internal
 
@@ -29,5 +29,8 @@ after-stage::
 	@echo ">>> Copying TGExtra.bundle into .deb package..."
 	@mkdir -p $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
 	@cp -a TGExtra.bundle $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
+	@python3 Tools/Extensions/build.py $(foreach arch,$(ARCHS),--arch $(arch)) --output .build/extensions/TGExtraExtension.dylib
+	@mkdir -p $(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries
+	@cp .build/extensions/TGExtraExtension.dylib TGExtraExtension.plist $(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries/
 
 include $(THEOS_MAKE_PATH)/tweak.mk

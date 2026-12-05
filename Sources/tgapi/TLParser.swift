@@ -1,4 +1,5 @@
 import Foundation
+import tgapiC
 
 @objc(TLParser)
 class TLParser: NSObject {
@@ -15,8 +16,12 @@ class TLParser: NSObject {
     @objc static func clearMessageData() -> Bool {
         processingLock.lock()
         defer { processingLock.unlock() }
+#if !TGEXTRA_TESTING
+        if TGExtraSharedContainerURL() != nil && !TGExtraClearExtensionHistory(nil) { return false }
+#endif
         loadMarkers()
         guard editHistoryStore.clear() else { return false }
+        incomingDeletionEpoch = UUID().uuidString
         MessageDataCleanup.enqueue(messageMarkers)
         snapshotsLoaded = true
         snapshots.removeAll()

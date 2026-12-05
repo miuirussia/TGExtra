@@ -45,6 +45,7 @@ func testHistoryArchive() {
           "Cleared history stays cleared if the old preferences file reappears")
     let unavailable = MessageHistoryArchive(path: "/dev/null/History.sqlite")
     check(!unavailable.migrate([key.storageKey: original]), "Failed migration never claims to have saved the legacy archive")
+    check(!unavailable.flush(), "Durable acknowledgement fails when the database cannot open")
     let readOnly = MessageHistoryArchive(path: ":memory:")
     let unsaved = MessageHistoryStore(archive: readOnly)
     _ = unsaved.record("A", key: key, editDate: nil, content: [:])
@@ -53,6 +54,12 @@ func testHistoryArchive() {
     readOnly.setReadOnly(true)
     check(!unsaved.clear() && unsaved.versions(for: key) == ["A", "B"],
           "A failed disk clear reports failure and preserves the in-memory history")
+    let originalOnly = MessageKey(account: "account-1", peer: 42, id: 2)
+    _ = unsaved.record("Original only", key: originalOnly, editDate: nil, content: [:])
+    check(!unsaved.flush(), "A queued original cannot be acknowledged while its database is read-only")
+    readOnly.setReadOnly(false)
+    check(unsaved.flush() && readOnly.revision(for: originalOnly)?["versions"] as? [String] == ["Original only"],
+          "A barrier drains the original-version cache and retries its durable write after recovery")
     let blocked = directory.appendingPathComponent("blocked")
     try! Data("blocker".utf8).write(to: blocked)
     let recovering = MessageHistoryArchive(path: blocked.appendingPathComponent("History.sqlite").path)

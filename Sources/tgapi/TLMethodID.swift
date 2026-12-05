@@ -4,6 +4,7 @@ import Foundation
 // the installed client's schema; absent methods have no fallback ID.
 enum TLMethodID: String, CaseIterable {
     case accountUpdateStatus = "account.updateStatus"
+    case updatesGetDifference = "updates.getDifference"
     case messagesGetMessages = "messages.getMessages"
     case channelsGetMessages = "channels.getMessages"
     case messagesGetScheduledHistory = "messages.getScheduledHistory"

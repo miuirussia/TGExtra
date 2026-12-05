@@ -720,3 +720,6 @@ testOptimizedWirePaths()
 testSnapshotCacheIndex()
 
 testExpandedFeatures()
+testScopedDeletions()
+testGhostExceptionPeers()
+testNotificationImport()

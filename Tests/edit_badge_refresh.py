@@ -177,6 +177,13 @@ int main(void) {
         NSCAssert(node.refreshCount == 2 && node.statusRefreshCount == 2, @"Notifications refresh directly without node layout");
         NSCAssert(otherAccount.refreshCount == 1 && otherChat.refreshCount == 1, @"Isolate accounts and chats");
 
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"TGExtraMessageDeletedRealtime"
+            object:nil userInfo:@{@"ids": @[@10], @"account": @"account-1", @"peer": @42, @"namespace": @0}];
+        drainMainQueue();
+        NSCAssert(node.statusRefreshCount == 3 && otherAccount.statusRefreshCount == 1 && otherChat.statusRefreshCount == 1,
+                  @"The durable native-capture ids contract refreshes an already visible badge only in its account/chat");
+        node.refreshCount--; node.statusRefreshCount--; // Preserve the lifecycle assertions below.
+
         [node.view layoutSubviews];
         [node.view layoutSubviews];
         node.messageID = @11;

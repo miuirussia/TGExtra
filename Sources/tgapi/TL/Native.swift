@@ -135,7 +135,7 @@ extension TLParser {
         guard let schema = HostSchema.shared else { return false }
         let ids = schema.constructors.keys.map { UInt32(bitPattern: $0) }.sorted()
         var types = [UInt8](repeating: 0, count: schema.types.count)
-        for (index, type) in schema.types.enumerated() where ["Message", "Chat", "User", "UserFull", "StoryItem"].contains(type) { types[index] = 1 }
+        for (index, type) in schema.types.enumerated() where ["Message", "Chat", "User", "UserFull", "StoryItem", "help.PromoData", "Update"].contains(type) { types[index] = 1 }
         var changed = true
         while changed {
             changed = false

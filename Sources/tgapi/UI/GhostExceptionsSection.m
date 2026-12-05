@@ -82,6 +82,12 @@
 - (void)openProfileForException:(NSDictionary *)entry {
   if (self.isOpeningGhostProfile) return;
   NSNumber *peerId = entry[kTGExtraGhostExceptionId];
+  // The existing loader constructs TelegramUser/PeerReference.user only.
+  // Keep group/channel rows removable without passing a signed key into it.
+  if (peerId.longLongValue <= 0) {
+    TGExtraShowToast(TGLoc(@"GHOST_EXCEPTION_PROFILE_UNAVAILABLE"));
+    return;
+  }
   self.isOpeningGhostProfile = YES;
   __weak typeof(self) weakSelf = self;
   [TGExtraProfileNavigation loadProfileForPeerId:peerId

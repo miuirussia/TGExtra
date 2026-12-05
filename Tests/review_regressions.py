@@ -175,9 +175,9 @@ int main(void) { @autoreleasepool {
         kDisableEmojiInteractionStatus, kDisableEmojiAcknowledgementStatus, kDisableMessageReadReceipt,
         kDisableReactionReadReceipt, kDisableMentionReadReceipt, kDisableStoriesReadReceipt, kGhostKeepVoiceUnread, kGhostReadOnReply];
     NSCAssert([[TGExtraSettingRow.ghostRows valueForKey:@"key"] isEqual:ghostKeys], @"Keep every Ghost toggle in order");
-    NSDictionary *sections = @{@(MESSAGE_HISTORY): @[kAntiRevoke, kAntiAutoDelete, kAntiEdit, kSaveDeletedStories, kForwardDropAuthor],
+    NSDictionary *sections = @{@(MESSAGE_HISTORY): @[kAntiRevoke, kAntiAutoDelete, kAntiEdit, kSaveDeletedStories, kForwardDropAuthor, kDeletionBanner, kProfileChangesLog],
         @(CONTENT_ACCESS): @[kDisableForwardRestriction, kIgnorePrivateChatCopyProtection, kDisableScreenshotNotification, kAntiSelfDestruct, kHideDisappearingLabel],
-        @(MEDIA): @[kVideoToVoice, kAudioToVoice, kVideoToRound, FILE_PICKER_FIX_KEY], @(INTERFACE): @[kDisableAllAds, kDisableDoubleTapReactions, kHideRecordingButton, kNewsAddedByDefault]};
+        @(MEDIA): @[kVideoToVoice, kAudioToVoice, kVideoToRound, FILE_PICKER_FIX_KEY], @(INTERFACE): @[kDisableAllAds, kDisableDoubleTapReactions, kHideRecordingButton, kNewsAddedByDefault, kHideProxyPromo, kConfirmCalls]};
     for (NSNumber *section in sections) {
         NSArray *rows = [TGExtraSettingRow featureRowsForSection:section.integerValue];
         NSCAssert([[rows valueForKey:@"key"] isEqual:sections[section]],

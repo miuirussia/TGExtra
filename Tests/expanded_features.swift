@@ -1,6 +1,65 @@
 import Foundation
 import TestSupport
 
+func testScopedDeletions() {
+    let keys = ["TGExtraAntiRevokePrivate", "TGExtraAntiRevokeGroups", "TGExtraAntiRevokeChannels",
+                "TGExtraAntiRevokeExcludedPeers", "TGExtraDeletionBanner", "TGExtraDeletionBannerPrivate",
+                "TGExtraDeletionBannerGroups", "TGExtraDeletionBannerChannels"]
+    let previous = defaults.dictionaryRepresentation()
+    defer {
+        for key in keys {
+            if let value = previous[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        flags(); TLParser.clearMessageData()
+    }
+    flags("TGExtraAntiRevoke")
+    TLParser.clearMessageData()
+    defaults.set(false, forKey: "TGExtraAntiRevokeGroups")
+    defaults.set(false, forKey: "TGExtraAntiRevokeChannels")
+    _ = strip(serialized(message(94001, peer: .peerUser(.init(userId: 42)))))
+    _ = strip(serialized(message(94002, peer: .peerChat(.init(chatId: 83)))))
+    let deletion = Api.Update.updateDeleteMessages(.init(messages: [94001, 94002], pts: 2, ptsCount: 2))
+    let output = strip(serialized(deletion))!
+    guard case let .updateDeleteMessages(data) = parsed(output, as: Api.Update.self) else { fatalError("Expected deletion update") }
+    check(data.messages == [0, 94002], "Scoped deletion must preserve pts and only neutralize the allowed chat")
+    defaults.set([NSNumber(value: 42)], forKey: "TGExtraAntiRevokeExcludedPeers")
+    _ = strip(serialized(message(94003)))
+    let excluded = Api.Update.updateDeleteMessages(.init(messages: [94003], pts: 3, ptsCount: 1))
+    check(strip(serialized(excluded)) == nil, "Excluded chats must allow ordinary deletions")
+    flags("TGExtraAntiRevoke", "TGExtraAntiSelfDestruct")
+    TLParser.recordMarker(TLParser.disappearingMarker, id: 94004, peer: 42, account: testAccount, namespace: 0)
+    let timed = Api.Update.updateDeleteMessages(.init(messages: [94004], pts: 4, ptsCount: 1))
+    check(strip(serialized(timed)) != nil, "Anti-Revoke exceptions must not disable independent timer protection")
+    defaults.set(false, forKey: "TGExtraAntiRevokePrivate")
+    let unknown = Api.Update.updateDeleteMessages(.init(messages: [94005], pts: 5, ptsCount: 1))
+    check(strip(serialized(unknown)) == nil, "All disabled kinds must not retain an unknown private/group deletion")
+    defaults.set(true, forKey: "TGExtraAntiRevokeGroups")
+    defaults.set([], forKey: "TGExtraAntiRevokeExcludedPeers")
+    _ = strip(serialized(message(94006)), account: "account-1")
+    _ = strip(serialized(message(94006, peer: .peerChat(.init(chatId: 83)))), account: "account-2")
+    let collision = Api.Update.updateDeleteMessages(.init(messages: [94006], pts: 6, ptsCount: 1))
+    check(strip(serialized(collision), account: "account-1") == nil, "Other accounts must not change this account's private-chat classification")
+    check(strip(serialized(collision), account: "account-2") != nil, "The same message ID in a group of another account follows its own scope")
+    flags("TGExtraAntiRevoke")
+    defaults.set(true, forKey: "TGExtraAntiRevokePrivate")
+    defaults.set([NSNumber(value: 42)], forKey: "TGExtraAntiRevokeExcludedPeers")
+    _ = strip(serialized(message(94007)))
+    _ = strip(serialized(message(94007, peer: .peerChannel(.init(channelId: 77)))))
+    let channelCollision = Api.Update.updateDeleteMessages(.init(messages: [94007], pts: 7, ptsCount: 1))
+    check(strip(serialized(channelCollision)) == nil, "A channel snapshot with the same ID cannot hide a known private-chat exclusion")
+    defaults.set(false, forKey: "TGExtraAntiRevokePrivate")
+    defaults.set(false, forKey: "TGExtraAntiRevokeGroups")
+    defaults.set(true, forKey: "TGExtraAntiRevokeChannels")
+    _ = strip(serialized(message(94008, peer: .peerChannel(.init(channelId: 77)))))
+    let onlyChannel = Api.Update.updateDeleteMessages(.init(messages: [94008], pts: 8, ptsCount: 1))
+    check(strip(serialized(onlyChannel)) == nil, "An ordinary deletion with only a channel snapshot remains an unknown private/group deletion")
+    defaults.set(true, forKey: "TGExtraDeletionBanner")
+    defaults.set(false, forKey: "TGExtraDeletionBannerGroups")
+    check(TLParser.shouldShowDeletionBanner(peer: 42, account: testAccount), "Private banners default on under their master switch")
+    check(!TLParser.shouldShowDeletionBanner(peer: nil, account: testAccount), "Unknown peers must not produce banners for disabled possible kinds")
+    print("PASS deletion scopes, exceptions, independent timer protection, account isolation and banner filters")
+}
+
 private func featureRequest(_ method: TLMethodID, _ fields: [String: Any]) -> NSData {
     let record = TLRecord(function: method)
     record.fields = fields

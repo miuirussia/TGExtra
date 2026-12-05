@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 Tools/build_payloads.py
+python3 Tests/runtime_payload_metadata.py
 python3 Tests/update_patches.py
 python3 Tests/check_resources.py
 python3 Tests/check_api_schema.py
@@ -18,6 +19,16 @@ python3 Tests/review_regressions.py
 python3 Tests/review_fixes.py
 python3 Tests/settings_persistence.py
 python3 Tests/settings_transfer.py
+python3 Tests/ghost_exceptions.py
+python3 Tests/call_confirmation.py
+python3 Tests/chat_features_uikit.py
+python3 Tests/extension_packets.py
+python3 Tests/notification_postbox.py
+python3 Tests/notification_call_profiles.py
+python3 Tests/extension_rust.py
+python3 Tests/extension_packaging.py
+python3 Tests/share_photo_memory.py
+bash Tests/profile_features.sh
 python3 Tests/location_selector.py
 python3 Tests/video_to_voice.py
 python3 Tests/video_audio_recovery.py
@@ -85,7 +96,7 @@ clang -fobjc-arc -Werror -DTGEXTRA_TESTING -ISources/tgapiC/include -c Tests/for
 optimization=-Onone
 if [[ "${1:-}" == "--benchmark" || "${1:-}" == "--native-benchmark" ]]; then optimization=-O; fi
 swiftc -D TGEXTRA_TESTING "$optimization" -whole-module-optimization -I Sources/tgapiC/include -I Tests/Support -module-cache-path "$test_build_dir/cache" \
-    Sources/tgapi/TL/*.swift Sources/tgapi/*.swift Sources/tgapi/UI/*.swift Tests/expanded_features.swift Tests/history_archive.swift Tests/round_video.swift Tests/paid_media.swift Tests/content_settings.swift Tests/api_compatibility.swift Tests/forward_copy.swift Tests/message_protection.swift Tests/read_contents.swift Tests/own_user_accounts.swift Tests/rendered_messages.swift Tests/host_runtime.swift Tests/portability.swift Tests/codec_benchmark.swift Tests/native_engine.swift Tests/main.swift \
+    Sources/tgapi/TL/*.swift Sources/tgapi/*.swift Sources/tgapi/UI/*.swift Tests/expanded_features.swift Tests/ghost_peers.swift Tests/notification_import.swift Tests/history_archive.swift Tests/round_video.swift Tests/paid_media.swift Tests/content_settings.swift Tests/api_compatibility.swift Tests/forward_copy.swift Tests/message_protection.swift Tests/read_contents.swift Tests/own_user_accounts.swift Tests/rendered_messages.swift Tests/host_runtime.swift Tests/portability.swift Tests/codec_benchmark.swift Tests/native_engine.swift Tests/main.swift \
     "$test_build_dir"/*.o -lz -lsqlite3 -Xlinker -export_dynamic -o "$test_build_dir/TGExtraTests"
 export TGEXTRA_TL_SCHEMA="$test_build_dir/Tests/Fixtures/TelegramApiSchema.zlib"
 if [[ "${1:-}" == "--benchmark" || "${1:-}" == "--native-benchmark" ]]; then

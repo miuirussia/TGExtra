@@ -13,6 +13,8 @@ NSString *TGExtraHistoryAccountForMTProto(id mtProto);
 NSString *TGExtraHistoryAccountForRequestService(id service);
 void TGExtraSetHistoryRequestService(id request, id service);
 NSString *TGExtraHistoryAccountForRequest(id request);
+NSURL *TGExtraSharedContainerURL(void);
+BOOL TGExtraClearExtensionHistory(NSError **error);
 BOOL TGExtraMessageCleanupAvailable(void);
 void TGExtraRunMessageCleanup(void *postbox, void *context, const void *voidMetadata);
 void TGExtraDeleteLocalMessages(void *transaction, void *ids, BOOL global);

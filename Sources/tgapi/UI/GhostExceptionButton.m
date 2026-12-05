@@ -74,7 +74,7 @@ static void updateGhostExceptionButtonAppearance(UIButton *button, BOOL isExcept
         }
 
         [TGExtraGhostExceptions addPeerId:peerId.longLongValue name:name username:username];
-        if (box.object) {
+        if (peerId.longLongValue > 0 && box.object) {
             [TGExtraProfileNavigation rememberProfileForPeerId:peerId fromNode:box.object];
         }
         tgextraDiag("exception ADD peer=%{public}@ name=%{public}@ username=%{public}@", peerId,
@@ -114,13 +114,13 @@ void TGExtraUpdateGhostExceptionButton(ASDisplayNode *headerNode, long long peer
             tgextraDiag("ghost-button peer=%lld me=%lld own=%d",
                      peerId, ownIdKnown ? currentUserId.longLongValue : -1, isOwnProfile);
         }
-        if (peerId <= 0 || isOwnProfile || !ownIdKnown) {
+        if (peerId == 0 || isOwnProfile || (peerId > 0 && !ownIdKnown)) {
             if (existing) [existing removeFromSuperview];
             return;
         }
 
         BOOL isException = [TGExtraGhostExceptions containsPeerId:peerId];
-        if (isException) {
+        if (isException && peerId > 0) {
             [TGExtraProfileNavigation rememberProfileForPeerId:@(peerId) fromNode:headerNode];
         }
 

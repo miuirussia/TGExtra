@@ -19,7 +19,8 @@ by default; its name, description and defaults live in its own document.
 Payload sources are relative to the profile folder. Packaging rebases them under
 the archive's `payloads/` root.
 
-Profiles: **Native TL Decoder**, **Rust MTProto Bridge**, **Secret Chat Protection**
+Profiles: **Native TL Decoder**, **Rust MTProto Bridge**, **Secret Chat Protection**,
+**Notification protection and call confirmation**
 and optional **Swiftgram Pro**. Rust profile IDs include the payload hash.
 
 For the Rust bridge, the engine discovers exactly one
@@ -65,11 +66,38 @@ stack-protector or unwind dependencies. Different Clang versions can produce
 different code and profile identities. Run the native bridge and engine tests
 after rebuilding. `bash Tests/run.sh` rebuilds all payloads automatically, so it
 also works in a fresh checkout with no `.bin` files. Before running individual
-Python tests or packaging manually, run `python3 Tools/build_payloads.py` first.
+Python tests, compiling DEBs or packaging manually, run `python3 Tools/build_payloads.py` first.
 The release packager includes the adjacent C sources in `.ipatch` archives too.
 GitHub Actions rebuilds payloads from these sources before running checks. It
 uploads the tested profiles as `compiled-payloads`; the ipatch job packages that
 artifact, including its generated sizes, relocations and Rust profile identities.
+The artifact also carries `RuntimeIncomingPatterns.h`. DEB jobs use that exact
+matcher data, keeping incoming-deletion detection consistent with the compiler
+that produced the shipped iPatch adapters.
+
+## Notification protection and outgoing calls
+
+`notification-calls-v1` checks the reviewed Telegram/Swiftgram 13.5 call-manager
+entry and Core deletion ABI. It redirects the shared outgoing-call entry and the
+Core deletion entry, plus all 19 calls and two tail calls to Core's qualified
+Postbox deletion import and the reviewed global-ID deletion caller. Separate
+incoming-replay adapters cover full IDs, global IDs and channel ranges in the main
+application, resolving scopes through the actual transaction. The Postbox
+framework stays unchanged in IPA builds;
+this avoids exhausting its header space when TelegramUI's load-command reserve
+is included. Missing callback functions preserve the original client behavior.
+
+The extension installer loads `TGExtraExtension.dylib` into the notification and
+share extensions before final signing. Notification callbacks bind to the actual
+transaction's account and peer metadata, and queue history before filtering IDs.
+The main-app call callback defers the original request until confirmation.
+These adapters target generic arm64; unknown ABIs must be reviewed before use.
+
+To regenerate the reviewed profile and runtime UUID table from reference IPAs:
+
+~~~sh
+python3 Tools/prepare_notification_calls.py --telegram packages/Telegram_v13.5.ipa --swiftgram packages/Swiftgram_v13.5.ipa
+~~~
 
 ## Native TL decoder
 

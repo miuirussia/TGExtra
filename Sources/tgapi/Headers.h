@@ -5,6 +5,7 @@
 
 @interface TLParser : NSObject
 + (BOOL)nativeTLAvailable;
++ (BOOL)isAccountServicePayload:(NSData *)payload;
 + (void)noteBlockedRead:(NSData *)payload account:(NSString *)account;
 + (BOOL)isGhostReplyPayload:(NSData *)payload;
 + (NSArray<NSData *> *)pendingGhostReadsAfterSend:(NSData *)payload account:(NSString *)account;

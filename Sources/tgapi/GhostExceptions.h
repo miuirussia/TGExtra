@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+// Canonical IDs: user > 0, basic group = -id, channel = -(1_000_000_000_000 + id).
 extern NSString *const kTGExtraGhostExceptionId;       // NSNumber (int64_t)
 extern NSString *const kTGExtraGhostExceptionName;     // NSString, from the profile
 extern NSString *const kTGExtraGhostExceptionUsername; // NSString, without "@"

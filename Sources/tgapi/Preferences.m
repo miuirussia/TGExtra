@@ -1,5 +1,50 @@
 #import "Constants.h"
 #import <math.h>
+#if !defined(TGEXTRA_TESTING) || defined(TGEXTRA_EXTENSION_TESTING)
+#import "Extensions/SharedContainer.h"
+
+static dispatch_queue_t extensionSettingsQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("TGExtra.ExtensionSettings", DISPATCH_QUEUE_SERIAL); });
+    return queue;
+}
+
+// Only the serial publisher queue reads/writes this generation. Each request
+// retains its committed snapshot; retries must never sample future UI edits.
+static NSUInteger extensionSettingsGeneration;
+static void publishExtensionSettings(NSDictionary *settings, NSUInteger generation, NSTimeInterval retryDelay) {
+    if (!TGExtraSharedContainerURL()) return;
+    NSError *error = nil;
+    if (!TGExtraPublishExtensionSettings(settings, &error)) {
+        NSLog(@"[TGExtra] Extension settings could not be published: %@", error ?: @"shared container busy");
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(retryDelay * NSEC_PER_SEC)), extensionSettingsQueue(), ^{
+            if (generation == extensionSettingsGeneration) publishExtensionSettings(settings, generation, MIN(60, retryDelay * 2));
+        });
+    }
+}
+#endif
+
+void TGExtraPublishCurrentExtensionSettings(void) {
+#if !defined(TGEXTRA_TESTING) || defined(TGEXTRA_EXTENSION_TESTING)
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSMutableDictionary *settings = [NSMutableDictionary new];
+    @synchronized(defaults) {
+        for (NSString *key in @[kAntiRevoke, kAntiEdit, kAntiAutoDelete, kAntiSelfDestruct, kDeletionBanner]) {
+            settings[key] = @([defaults boolForKey:key]);
+        }
+        for (NSString *key in @[kAntiRevokePrivate, kAntiRevokeGroups, kAntiRevokeChannels,
+                               kDeletionBannerPrivate, kDeletionBannerGroups, kDeletionBannerChannels]) {
+            settings[key] = [defaults objectForKey:key] ?: @YES;
+        }
+        settings[kAntiRevokeExcludedPeers] = [[defaults arrayForKey:kAntiRevokeExcludedPeers] copy] ?: @[];
+        NSDictionary *snapshot = [settings copy];
+        // Enqueue while holding the same monitor used by successful saves, so
+        // concurrent callers cannot submit an older snapshot after a newer one.
+        dispatch_async(extensionSettingsQueue(), ^{ publishExtensionSettings(snapshot, ++extensionSettingsGeneration, 0.25); });
+    }
+#endif
+}
 
 static NSArray<NSString *> *TGExtraPreferenceKeys(void) {
     return @[
@@ -16,6 +61,9 @@ static NSArray<NSString *> *TGExtraPreferenceKeys(void) {
         kDisableAllAds, kDisableForwardRestriction, kIgnorePrivateChatCopyProtection,
         kDisableDoubleTapReactions, kHideRecordingButton, kNewsAddedByDefault,
         kAntiRevoke, kAntiEdit, kAntiSelfDestruct, kAntiAutoDelete,
+        kAntiRevokePrivate, kAntiRevokeGroups, kAntiRevokeChannels, kAntiRevokeExcludedPeers,
+        kDeletionBanner, kDeletionBannerPrivate, kDeletionBannerGroups, kDeletionBannerChannels,
+        kProfileChangesLog, kHideProxyPromo, kConfirmCalls,
         kVideoToVoice, kVideoToRound, kHideDisappearingLabel,
         FILE_PICKER_FIX_KEY, FAKE_LOCATION_ENABLED_KEY, FAKE_LATITUDE_KEY, FAKE_LONGITUDE_KEY,
         kGhostExceptions, @"TGExtraLanguage", @"TGExtraFeatureMigrationDone"
@@ -44,7 +92,9 @@ NSData *TGExtraExportSettings(NSError **error) {
             id value = [defaults objectForKey:key];
             if (!value) {
                 if ([key isEqual:@"TGExtraLanguage"]) continue;
-                else if ([key isEqual:kGhostExceptions]) value = @[];
+                else if ([key isEqual:kGhostExceptions] || [key isEqual:kAntiRevokeExcludedPeers]) value = @[];
+                else if ([@[kAntiRevokePrivate, kAntiRevokeGroups, kAntiRevokeChannels,
+                    kDeletionBannerPrivate, kDeletionBannerGroups, kDeletionBannerChannels] containsObject:key]) value = @YES;
                 else if ([key isEqual:FAKE_LATITUDE_KEY] || [key isEqual:FAKE_LONGITUDE_KEY]) value = @0;
                 else value = @NO;
             }
@@ -79,6 +129,15 @@ NSDictionary<NSString *, id> *TGExtraValidateSettings(NSData *data, NSError **er
             double limit = [key isEqual:FAKE_LATITUDE_KEY] ? 90 : 180;
             valid = [value isKindOfClass:NSNumber.class] && CFGetTypeID((__bridge CFTypeRef)value) != CFBooleanGetTypeID() &&
                 isfinite([value doubleValue]) && fabs([value doubleValue]) <= limit;
+        } else if ([key isEqual:kAntiRevokeExcludedPeers]) {
+            valid = [value isKindOfClass:NSArray.class] && [value count] <= 1000;
+            NSMutableSet *ids = [NSMutableSet new];
+            if (valid) for (id peer in value) {
+                if (![peer isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)peer) == CFBooleanGetTypeID() ||
+                    [peer longLongValue] == 0 || [peer longLongValue] == LLONG_MIN ||
+                    [peer doubleValue] != (double)[peer longLongValue] || [ids containsObject:peer]) { valid = NO; break; }
+                [ids addObject:peer];
+            }
         } else if ([key isEqual:kGhostExceptions]) {
             valid = [value isKindOfClass:NSArray.class] && [value count] <= 1000;
             NSMutableSet *ids = [NSMutableSet new];
@@ -86,7 +145,7 @@ NSDictionary<NSString *, id> *TGExtraValidateSettings(NSData *data, NSError **er
                 if (![entry isKindOfClass:NSDictionary.class]) { valid = NO; break; }
                 NSNumber *peer = entry[@"id"];
                 if (![peer isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)peer) == CFBooleanGetTypeID() ||
-                    peer.longLongValue <= 0 || peer.doubleValue != (double)peer.longLongValue || [ids containsObject:peer]) { valid = NO; break; }
+                    peer.longLongValue == 0 || peer.longLongValue == LLONG_MIN || peer.doubleValue != (double)peer.longLongValue || [ids containsObject:peer]) { valid = NO; break; }
                 [ids addObject:peer];
                 for (id name in entry) {
                     if (![name isKindOfClass:NSString.class] || ![@[@"id", @"name", @"username", @"customName"] containsObject:name] ||
@@ -154,6 +213,7 @@ BOOL TGExtraSavePreferences(void) {
             withIntermediateDirectories:YES attributes:nil error:&error] &&
             [data writeToURL:url options:NSDataWritingAtomic error:&error];
         if (!saved) NSLog(@"[TGExtra] Could not save preferences: %@", error);
+        if (saved) TGExtraPublishCurrentExtensionSettings();
         return saved;
     }
 }
@@ -169,5 +229,6 @@ void TGExtraRestorePreferences(void) {
             id value = settings[key];
             if (value != nil) [defaults setObject:value forKey:key];
         }
+        TGExtraPublishCurrentExtensionSettings();
     });
 }
