@@ -80,7 +80,7 @@
 /* MISC Section */
 
 "DISABLE_ALL_ADS_TITLE" = "Отключить всю рекламу";
-"DISABLE_ALL_ADS_SUBTITLE" = "Скрывать рекламные сообщения в чатах и каналах.";
+"DISABLE_ALL_ADS_SUBTITLE" = "Скрывать рекламные сообщения в чатах, каналах и новостях.";
 
 "ENABLE_SAVING_PROTECTED_CONTENT_TITLE" = "Сохранение медиа из закрытых чатов";
 "ENABLE_SAVING_PROTECTED_CONTENT_SUBTITLE" = "Разрешать сохранение и пересылку медиа из чатов с запретом копирования.";

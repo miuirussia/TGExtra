@@ -74,7 +74,7 @@ extension TLParser {
             guard ghost, defaults.bool(forKey: "disableStoriesReadReceipt"),
                   let record = request(payload), !exceptionPeer(record) else { return nil }
             constructor = "boolTrue"
-        case .messagesGetSponsoredMessages:
+        case .messagesGetSponsoredMessages, .feedGetSponsoredMessages:
             guard defaults.bool(forKey: "disableAllAds"), request(payload) != nil else { return nil }
             constructor = "sponsoredMessagesEmpty"
         case .messagesSendScreenshotNotification:

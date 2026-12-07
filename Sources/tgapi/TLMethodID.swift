@@ -36,6 +36,7 @@ enum TLMethodID: String, CaseIterable {
     case storiesGetByID = "stories.getStoriesByID"
     case storiesGetPeerStories = "stories.getPeerStories"
     case messagesGetSponsoredMessages = "messages.getSponsoredMessages"
+    case feedGetSponsoredMessages = "feed.getSponsoredMessages"
     case messagesSendScreenshotNotification = "messages.sendScreenshotNotification"
     case helpGetAppConfig = "help.getAppConfig"
     case helpGetNearestDc = "help.getNearestDc"

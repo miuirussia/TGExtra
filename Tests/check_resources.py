@@ -50,7 +50,10 @@ api = decode_schema(zlib.decompress((ROOT / 'Tests/Fixtures/TelegramApiSchema.zl
 method_ids = (ROOT / 'Sources/tgapi/TLMethodID.swift').read_text()
 assert not re.search(r'Int32\s*=\s*-?\d+', method_ids), 'Production method IDs must come from the host'
 methods = set(re.findall(r'case \w+ = "([^"]+)"', method_ids))
-assert methods and methods <= {f['name'] for f in api['functions']}, 'Named methods must exist in the reference schema'
+# News ads were added after the original IPA fixture. Exercise this optional
+# host method with a newer schema in sponsored_messages.swift.
+newer_methods = {'feed.getSponsoredMessages'}
+assert methods and methods - newer_methods <= {f['name'] for f in api['functions']}, 'Named methods must exist in the reference schema or have newer-schema coverage'
 for path in (ROOT / 'Sources').rglob('*'):
     if path.suffix in ('.h', '.m', '.x', '.xm', '.swift'):
         if path.name != 'TLMethodID.swift':

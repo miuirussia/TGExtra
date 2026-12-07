@@ -13,7 +13,7 @@ Open **Telegram Settings → TGExtra**, below **My Profile** or Swiftgram's sett
 
 ## Features
 
-- Disable ads and remove iOS content restrictions.
+- Disable ads in chats, channels and both News feeds, and remove iOS content restrictions.
 - Ghost Mode: hide online status, typing and activity indicators. Control message,
   reaction, mention and story read receipts separately.
 - Ghost Mode also covers discussion reads, profile story views, and secret-chat
