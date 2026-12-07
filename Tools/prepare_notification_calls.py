@@ -20,7 +20,7 @@ from payloads import ipatch_payload
 from package_ipatch import document
 
 CALLS = {'telegram': (0x2953854, '8fa23e3423fae6e2f2fc6086d8a3c5ff1edd00033f92a78a8a09fbaedb033f18'),
-         'swiftgram': (0x29f1e7c, 'e4e6b5ed96a0dfc8801838d2f6b533a8d9e0af41940dde18c28fedf74840c517')}
+         'swiftgram': (0x29f2584, 'c1d40a87859083f427a0b8132ea69030969bd65e12668a4620bf7a840a2ef0dd')}
 ENTRIES = {'telegram': {'core': 0x6d1da4, 'postbox': 0x197be8, 'global': 0x198d74},
            'swiftgram': {'core': 0x6daa6c, 'postbox': 0x196d24, 'global': 0x197f84}}
 SYMBOLS = {'core': '_$s12TelegramCore24_internal_deleteMessages11transaction8mediaBox3ids0D5Media37manualAddMessageThreadStatsDifferencey7Postbox11TransactionC_AH0jH0CSayAH0M2IdVGSbyAH0mN3KeyV_S2itcSgtF',

@@ -94,6 +94,10 @@ for variant in value['components'][0]['variants']:
                 matches=[(a,b) for a,b in zip(image.starts,image.ends) if b-a==fingerprint['size'] and image.portable_fingerprint(a,b)==fingerprint]
             assert len(matches)==1,(client,name,len(matches))
             entry,end=matches[0]
+            if binary['id']=='call':
+                uuid='{'+','.join('0x%02x'%x for x in image.uuid)+'}'
+                runtime=(root/'Sources/tgapi/NativeFeatureProfiles.h').read_text()
+                assert '{0, '+uuid+', '+hex(entry)+',' in runtime, 'Stale runtime call profile'
             addresses={'entry':entry,'import.dlsym':image.imports()['_dlsym'], 'bridge.gate':entry+0x100000,'bridge.trampoline':entry+0x101000,'rest':entry+4}
             for block in binary['payloads']:
                 imports={'_Original':'bridge.trampoline','_dlsym':'import.dlsym'} if block['id']=='bridge.gate' else {'_Rest':'rest'}

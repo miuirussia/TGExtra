@@ -1879,7 +1879,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 1820,
-                        "sha256": "e4e6b5ed96a0dfc8801838d2f6b533a8d9e0af41940dde18c28fedf74840c517"
+                        "sha256": "c1d40a87859083f427a0b8132ea69030969bd65e12668a4620bf7a840a2ef0dd"
                       }
                     }
                   }
@@ -1914,7 +1914,7 @@
                       "fingerprint": {
                         "algorithm": "arm64-reloc-v1",
                         "size": 1820,
-                        "sha256": "e4e6b5ed96a0dfc8801838d2f6b533a8d9e0af41940dde18c28fedf74840c517"
+                        "sha256": "c1d40a87859083f427a0b8132ea69030969bd65e12668a4620bf7a840a2ef0dd"
                       }
                     }
                   }

@@ -91,6 +91,7 @@ def attempt(root, label, action, check=False):
                 shutil.copytree(root/name, work/name, ignore=shutil.ignore_patterns('__pycache__', '*.bin'))
             (work/MATCHER).parent.mkdir(parents=True)
             shutil.copy2(root/MATCHER, work/MATCHER)
+            (work/'Sources/tgapi').mkdir(parents=True)
             outputs = action(work)
             files = []
             for relative in outputs:

@@ -12,7 +12,7 @@ program and verify that the patch still behaves correctly. Changing a version
 number or hash alone does not establish compatibility.
 
 The current reference builds documented in this repository are **Telegram
-13.5 (37946)** and **Swiftgram 13.5 (369, `app.swiftgram.ios`)**. These are
+13.5 (37946)** and **Swiftgram 13.5 (370, `app.swiftgram.ios`)**. These are
 reviewed starting points; they do not establish support for every newer version.
 
 ## Contents
