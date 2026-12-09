@@ -20,7 +20,7 @@ bundle IDs still constrain selection. Use `--patch-set-dir Patches` to include
 a profile in future GitHub releases. See [Patches/README.md](../../Patches/README.md)
 for engine requirements, validation and offline application.
 
-The current reviewed references are Telegram 13.5 (37946) and Swiftgram 13.5 (370,
+The current reviewed references are Telegram 13.5 (37946) and Swiftgram 13.5.1 (372,
 `app.swiftgram.ios`). Their 4640-byte `engineCreate` bodies have four link-time
 differences retained by the review fingerprint: stores at body offsets
 `0x11c4`, `0x11e0`, `0x11e8` and `0x11f0` use the relocated global's page offset
@@ -32,7 +32,9 @@ instructions match between the clients.
 unknown hashes and multiple matching constructors remain rejected. Portable
 engine fingerprints stay conservative, so each client has a separate profile.
 Telegram 13.5 uses `rust-abi5-39ebe0c91ee30c17`; Swiftgram uses
-`rust-abi5-f7e4db9796656ded` for build 370. The build 369 profile is removed.
+`rust-abi5-f7e4db9796656ded` for build 372. Its framework code, UUIDs and checked
+fingerprints are identical to build 370; only code signatures differ, so no
+duplicate profile is generated. The build 369 profile is removed.
 The reviewed ABI-5 hashes and payloads are unchanged; the conservative fingerprints
 for `engineCreate`, `sessionCreate`, `send` and `sessionInit` differ. Telegram
 13.2.1, 13.3 and 13.4 and Swiftgram 13.2 profiles and constructor fingerprints

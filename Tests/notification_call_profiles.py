@@ -14,9 +14,13 @@ from payloads import ipatch_payload,link_payload
 from prepare_notification_calls import exports
 profile=root/'Patches/notification-calls-v1'
 value=json.loads((profile/'patch.json').read_text())
+REFERENCE_IPAS = {
+    'Telegram': root/'packages/Telegram_v13.5.ipa',
+    'Swiftgram': root/'packages/Swiftgram_v13.5.1.ipa',
+}
 for variant in value['components'][0]['variants']:
     client='Telegram' if 'telegram-v1' in variant['id'] else 'Swiftgram'
-    ipa=root/'packages'/f'{client}_v13.5.ipa'
+    ipa=REFERENCE_IPAS[client]
     if not ipa.exists():
         print('SKIP native IPA verification:',ipa.name);continue
     with zipfile.ZipFile(ipa) as archive:

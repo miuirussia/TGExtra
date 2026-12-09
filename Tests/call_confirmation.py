@@ -204,17 +204,17 @@ print("PASS real Swift call-manager reflection: idle, individual, group and conf
     subprocess.run(['swiftc',str(ROOT/'Sources/tgapi/HostValueReader.swift'),str(ROOT/'Sources/tgapi/CallTargets.swift'),str(main),'-o',str(work/'reflection')],check=True)
     subprocess.run([str(work/'reflection')],check=True)
 
-# Pin the reflection fields to the supplied 13.5 binaries when available, rather
+# Pin the reflection fields to the supplied reference binaries when available, rather
 # than assuming that a similarly named computed Swift property is stored.
 import struct
 import sys
 import zipfile
 sys.path.insert(0, str(ROOT / 'Tools/RustBridge'))
 from macho import MachO
-for client in ('Telegram', 'Swiftgram'):
-    ipa = ROOT / 'packages' / (client + '_v13.5.ipa')
+for filename in ('Telegram_v13.5.ipa', 'Swiftgram_v13.5.1.ipa'):
+    ipa = ROOT / 'packages' / filename
     if not ipa.exists():
-        print('SKIP optional 13.5 field metadata:', ipa.name)
+        print('SKIP optional field metadata:', ipa.name)
         continue
     with zipfile.ZipFile(ipa) as archive:
         member = next(n for n in archive.namelist() if n.endswith('/TelegramUIFramework.framework/TelegramUIFramework'))
@@ -234,4 +234,4 @@ for client in ('Telegram', 'Swiftgram'):
             managers.append(fields)
         position += 16 + width * count
     assert len(managers) == 1 and 'currentCallValue' in managers[0] and 'currentCall' not in managers[0]
-    print('PASS', client, '13.5 stored call-manager metadata matches the upstream-shaped regression fixture')
+    print('PASS', ipa.name, 'stored call-manager metadata matches the upstream-shaped regression fixture')

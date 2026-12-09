@@ -25,7 +25,7 @@
       "sha256": "630d6c894b4c4a5201d52651b0e1383bb2b62b8721cd5d63c673b1549da00cd0",
       "variants": [
         {
-          "reference": "Swiftgram 13.5 (370), arm64",
+          "reference": "Swiftgram 13.5.1 (372), arm64",
           "sha256": "91a79b2a9f06011c27979d516f828902624fa02a454cc7cd8f0833fdd2edf24b"
         }
       ]
