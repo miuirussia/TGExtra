@@ -1,14 +1,23 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 Tools/build_payloads.py
-python3 Tests/runtime_payload_metadata.py
-python3 Tests/update_patches.py
-python3 Tests/check_resources.py
-python3 Tests/check_api_schema.py
+case "${1:-}" in
+    --portable) exec bash Tests/portable.sh ;;
+    --native) ;;
+    ""|--benchmark|--native-benchmark) bash Tests/portable.sh ;;
+    *) echo "Usage: $0 [--portable|--native|--benchmark|--native-benchmark]" >&2; exit 2 ;;
+esac
+if [[ "$(uname -s)" != Darwin ]]; then
+    echo 'Native tests require macOS; use --portable on Linux.' >&2
+    exit 1
+fi
+export PATH="$(dirname "$(xcrun --toolchain default --find clang)"):$PATH"
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+if [[ ! -f "$SDKROOT/System/iOSSupport/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h" ]]; then
+    echo 'Native tests require Xcode with the Mac Catalyst SDK.' >&2
+    exit 1
+fi
 python3 Tests/host_schema.py
-python3 Tests/native_tl_profile.py
-python3 Tests/settings_support_labels.py
 python3 Tests/settings_menu.py
 python3 Tests/settings_v2.py
 python3 Tests/settings_apply.py
@@ -24,9 +33,8 @@ python3 Tests/call_confirmation.py
 python3 Tests/chat_features_uikit.py
 python3 Tests/extension_packets.py
 python3 Tests/notification_postbox.py
-python3 Tests/notification_call_profiles.py
+python3 Tests/notification_availability.py
 python3 Tests/extension_rust.py
-python3 Tests/extension_packaging.py
 python3 Tests/share_photo_memory.py
 bash Tests/profile_features.sh
 python3 Tests/location_selector.py
@@ -46,7 +54,6 @@ python3 Tests/recording_button.py
 python3 Tests/news_feed_defaults.py
 python3 Tests/recording_input_layout.py
 python3 Tests/copy_protection_hooks.py
-python3 Tests/swiftgram_pro_ipatch.py
 python3 Tests/edit_badge_refresh.py
 python3 Tests/filtered_messages.py
 python3 Tests/filtered_messages_uikit.py
@@ -56,12 +63,9 @@ python3 Tests/edit_history_diff.py
 python3 Tests/paid_media_download.py
 python3 Tests/paid_media_import.py
 python3 Tests/paid_media_capture.py
-python3 Tests/secret_chats.py
+python3 Tests/patch_profiles.py native
 python3 Tests/paid_media_uikit.py
 python3 Tests/rust_thunks.py
-python3 Tests/rust_patching.py
-python3 Tests/rust_portable.py
-python3 Tests/ipatch_packaging.py
 test_build_dir=$(mktemp -d /private/tmp/tgextra-tests.XXXXXX)
 trap 'rm -rf "$test_build_dir"' EXIT
 # Compile a stable snapshot so concurrent edits cannot invalidate compiler inputs.

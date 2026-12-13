@@ -1,0 +1,81 @@
+name: Set up Theos
+description: Install dependencies and restore the same Theos and SDK revisions on each platform
+inputs:
+  theos:
+    description: Theos commit
+    required: true
+  sdks:
+    description: SDK repository commit
+    required: true
+outputs:
+  toolchain:
+    description: Compiler cache identity
+    value: ${{ steps.versions.outputs.toolchain }}
+runs:
+  using: composite
+  steps:
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        apt-get update
+        apt-get install -y --no-install-recommends clang-16 gcc make perl libgnustep-base-dev xz-utils
+        echo /usr/lib/llvm-16/bin >> "$GITHUB_PATH"
+
+    - name: Install macOS dependencies
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        set -euo pipefail
+        brew install make ldid ccache
+        echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+
+    - name: Identify toolchain
+      id: versions
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ "$RUNNER_OS" == macOS ]]; then
+          toolchain=$({ sw_vers -buildVersion; xcodebuild -version; xcrun swiftc --version; ccache --version; } | shasum -a 256 | awk '{print $1}')
+        else
+          toolchain=$(clang-16 --version | sha256sum | awk '{print $1}')
+        fi
+        echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Theos and iOS SDKs
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: theos
+        key: ${{ runner.os }}-${{ runner.arch }}-theos-v2-${{ steps.versions.outputs.toolchain }}-${{ inputs.theos }}-${{ inputs.sdks }}
+
+    - name: Check out Theos
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: waruhachi/theos
+        ref: ${{ inputs.theos }}
+        submodules: recursive
+        path: theos
+        persist-credentials: false
+
+    - name: Check out iOS SDKs
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@v7
+      with:
+        repository: waruhachi/sdks
+        ref: ${{ inputs.sdks }}
+        sparse-checkout: iPhoneOS16.5.sdk
+        path: theos/sdks
+        persist-credentials: false
+
+    - name: Fix Theos plist signature check
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import os
+        from pathlib import Path
+        path = Path(os.environ['THEOS']) / 'bin/convert_xml_plist.sh'
+        path.write_text(path.read_text().replace('od -c "$i" | head', 'od -An -N6 -c "$i"'))
+        PY

@@ -6,7 +6,6 @@ import struct
 import sys
 import zipfile
 import subprocess
-import tempfile
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'Tools'));sys.path.insert(0,str(root/'Tools/RustBridge'))
 from macho import MachO,signed,page_address
@@ -115,12 +114,3 @@ for variant in value['components'][0]['variants']:
                     at=addresses[block['id']]+4;assert at+signed(words[1]&0x3ffffff,26)*4==entry+4
             print('PASS',client,name,'reviewed native entry',hex(entry),'and compiled/linked adapters')
 print('PASS native entry ABI: exact prologues, complete fingerprints, import stubs, preserved continuations and byte-identical C payloads')
-
-with tempfile.TemporaryDirectory(prefix='tgextra-native-hook-gates-') as tmp:
-    binary=Path(tmp)/'tests'
-    subprocess.run(['clang','-O2','-Wall','-Werror','-Wno-unused-parameter',str(root/'Tests/native_feature_hooks.c'),'-o',str(binary)],check=True)
-    subprocess.run([str(binary)],check=True)
-    binary=Path(tmp)/'incoming-readiness'
-    subprocess.run(['clang','-fobjc-arc','-fblocks','-O2','-Wall','-Werror','-Wno-unused-parameter',
-        '-framework','Foundation',str(root/'Tests/incoming_native_availability.m'),'-o',str(binary)],check=True)
-    subprocess.run([str(binary)],check=True)

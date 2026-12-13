@@ -1,10 +1,15 @@
 name: Build and Release Tweak
 
 permissions:
-  contents: write
+  contents: read
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested packages
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -12,24 +17,51 @@ on:
       - '**'
 
 concurrency:
-  group: release-${{ (github.ref == 'refs/heads/main' && 'prerelease') || github.ref_name }}
+  group: ${{ (github.event_name == 'workflow_dispatch' && !inputs.publish && 'check') || 'release' }}-${{ (github.ref == 'refs/heads/main' && 'prerelease') || github.ref_name }}
   cancel-in-progress: true
 
 env:
   RELEASE_TAG: ${{ (github.ref == 'refs/heads/main' && 'prerelease') || github.ref_name }}
   BUILD_REF: ${{ github.sha }}
+  THEOS: ${{ github.workspace }}/theos
+  LOGOS_PL: ${{ github.workspace }}/theos/bin/logos.pl
 
 jobs:
   checks:
-    runs-on: macos-26-intel
+    runs-on: ubuntu-24.04
+    container: python:3.12-bookworm
+    outputs:
+      theos: ${{ steps.versions.outputs.theos }}
+      sdks: ${{ steps.versions.outputs.sdks }}
+    env:
+      IOS_SDK: ${{ github.workspace }}/theos/sdks/iPhoneOS16.5.sdk
+      LOGOS_PL: ${{ github.workspace }}/theos/bin/logos.pl
+      PAYLOAD_CC: clang-16
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.BUILD_REF }}
-      - name: Compile patch payloads from C
-        run: python3 Tools/build_payloads.py
-      - name: Protocol, patch packaging and release checks
-        run: bash Tests/run.sh
+
+      - name: Resolve dependency revisions once
+        id: versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          theos_sha=$(git ls-remote --exit-code https://github.com/waruhachi/theos.git refs/heads/main | awk '{print $1}')
+          sdks_sha=$(git ls-remote --exit-code https://github.com/waruhachi/sdks.git refs/heads/main | awk '{print $1}')
+          echo "theos=$theos_sha" >> "$GITHUB_OUTPUT"
+          echo "sdks=$sdks_sha" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-theos
+        with:
+          theos: ${{ steps.versions.outputs.theos }}
+          sdks: ${{ steps.versions.outputs.sdks }}
+
+      - name: Compile payloads, run portable tests and cross-compile hooks
+        run: bash Tests/run.sh --portable
+
+      - name: Verify DEB staging and packaging
+        run: python3 Tests/deb_packaging.py
 
       - name: Upload tested patch profiles
         uses: actions/upload-artifact@v7
@@ -38,9 +70,50 @@ jobs:
           path: Patches/
           if-no-files-found: error
 
-  build:
+  native-checks:
     needs: checks
-    runs-on: macos-26-intel
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiled-payloads
+          path: .build/compiled-patches
+
+      - name: Use the tested Linux payloads and runtime patterns
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf Patches
+          mv .build/compiled-patches Patches
+          cp Patches/notification-calls-v1/RuntimeIncomingPatterns.h Sources/tgapi/NativeIncomingProfiles.h
+
+      - uses: ./.github/actions/setup-theos
+        with:
+          theos: ${{ needs.checks.outputs.theos }}
+          sdks: ${{ needs.checks.outputs.sdks }}
+
+      - name: Run Apple runtime tests
+        run: bash Tests/run.sh --native
+
+      - name: Build and sign the shared extension
+        run: |
+          set -euo pipefail
+          python3 Tools/Extensions/build.py --arch arm64 --arch arm64e --output .build/extensions/TGExtraExtension.dylib
+          tar -cf .build/extensions/compiled-extension.tar -C .build/extensions TGExtraExtension.dylib
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compiled-extension
+          path: .build/extensions/compiled-extension.tar
+          if-no-files-found: error
+
+  build:
+    needs: [checks, native-checks]
+    runs-on: macos-26
     strategy:
       max-parallel: 3
       matrix:
@@ -75,56 +148,20 @@ jobs:
       - name: Use runtime patterns from the tested payload compiler
         run: cp .build/compiled-patches/notification-calls-v1/RuntimeIncomingPatterns.h Sources/tgapi/NativeIncomingProfiles.h
 
-      - name: Install Theos dependencies
-        shell: bash
-        run: |
-          brew install make ldid ccache
-          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
-
-      - name: Resolve dependency and toolchain versions
-        id: versions
-        shell: bash
-        run: |
-          set -euo pipefail
-          theos_sha=$(git ls-remote --exit-code https://github.com/waruhachi/theos.git refs/heads/main | awk '{print $1}')
-          sdks_sha=$(git ls-remote --exit-code https://github.com/waruhachi/sdks.git refs/heads/main | awk '{print $1}')
-          echo "theos=$theos_sha" >> "$GITHUB_OUTPUT"
-          echo "sdks=$sdks_sha" >> "$GITHUB_OUTPUT"
-          toolchain=$({ sw_vers -buildVersion; xcodebuild -version; xcrun swiftc --version; ccache --version; } | shasum -a 256 | awk '{print $1}')
-          echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Theos and iOS SDKs
-        id: theos-cache
-        uses: actions/cache@v5
+      - uses: actions/download-artifact@v8
         with:
-          path: theos
-          key: ${{ runner.os }}-${{ runner.arch }}-theos-v1-${{ steps.versions.outputs.toolchain }}-${{ steps.versions.outputs.theos }}-${{ steps.versions.outputs.sdks }}
+          name: compiled-extension
+          path: .build/extensions
+
+      - name: Restore signed extension permissions
+        run: tar -xf .build/extensions/compiled-extension.tar -C .build/extensions
 
       - name: Set up Theos
-        if: steps.theos-cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@v7
+        id: theos
+        uses: ./.github/actions/setup-theos
         with:
-          repository: waruhachi/theos
-          ref: ${{ steps.versions.outputs.theos }}
-          submodules: recursive
-          path: theos
-          persist-credentials: false
-
-      - name: Set up iOS SDKs
-        if: steps.theos-cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@v7
-        with:
-          repository: waruhachi/sdks
-          ref: ${{ steps.versions.outputs.sdks }}
-          submodules: recursive
-          path: theos/sdks
-          persist-credentials: false
-
-      - name: Fix Theos plist signature check
-        shell: bash
-        run: |
-          # Read only the bplist signature to avoid od writing into head's closed pipe.
-          sed -i '' 's/od -c "$i" | head/od -An -N6 -c "$i"/' "$THEOS/bin/convert_xml_plist.sh"
+          theos: ${{ needs.checks.outputs.theos }}
+          sdks: ${{ needs.checks.outputs.sdks }}
 
       - name: Cache compiler outputs and modules
         uses: actions/cache@v5
@@ -133,16 +170,17 @@ jobs:
             .build/ccache
             .build/clang-module-cache
             .build/swift-module-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-compiler-v1-${{ matrix.scheme }}-${{ steps.versions.outputs.toolchain }}-${{ steps.versions.outputs.theos }}-${{ steps.versions.outputs.sdks }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-${{ runner.arch }}-compiler-v1-${{ matrix.scheme }}-${{ steps.theos.outputs.toolchain }}-${{ needs.checks.outputs.theos }}-${{ needs.checks.outputs.sdks }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-compiler-v1-${{ matrix.scheme }}-${{ steps.versions.outputs.toolchain }}-${{ steps.versions.outputs.theos }}-${{ steps.versions.outputs.sdks }}-
+            ${{ runner.os }}-${{ runner.arch }}-compiler-v1-${{ matrix.scheme }}-${{ steps.theos.outputs.toolchain }}-${{ needs.checks.outputs.theos }}-${{ needs.checks.outputs.sdks }}-
 
-      - name: Build ${{ matrix.scheme }} package
+      - name: Compile and stage ${{ matrix.scheme }} package
         shell: bash
         run: |
           set -euo pipefail
           ccache --zero-stats
           make clean package FINALPACKAGE=1 "THEOS_PACKAGE_SCHEME=$THEOS_PACKAGE_SCHEME" \
+            TGEXTRA_PREBUILT_EXTENSION=1 "_THEOS_PLATFORM_DPKG_DEB=$PWD/Tools/package_deb.py" \
             "TARGET_CC=ccache $(xcrun --sdk iphoneos -f clang)" \
             "TARGET_CXX=ccache $(xcrun --sdk iphoneos -f clang++)" \
             "ADDITIONAL_SWIFTFLAGS=-module-cache-path $SWIFT_MODULECACHE_PATH"
@@ -151,27 +189,30 @@ jobs:
         if: always()
         run: ccache --show-stats
 
-      - name: Upload DEBs
+      - name: Upload final Theos staging trees
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.scheme }}-package
-          path: packages/*.deb
+          name: ${{ matrix.scheme }}-stage
+          path: packages/*.stage.tar
           if-no-files-found: error
 
-  ipatch:
+  packages:
     needs: [checks, build]
-    runs-on: macos-26-intel
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.BUILD_REF }}
 
-      - name: Download all packages
+      - name: Download final Theos staging trees
         uses: actions/download-artifact@v8
         with:
-          pattern: '*-package'
-          path: packages
+          pattern: '*-stage'
+          path: .build/staged-packages
           merge-multiple: true
+
+      - name: Create DEBs on Linux
+        run: python3 Tools/package_deb.py .build/staged-packages/*.stage.tar --output packages
 
       - name: Download tested patch profiles compiled from C
         uses: actions/download-artifact@v8
@@ -188,16 +229,22 @@ jobs:
               --output "${deb%.deb}.ipatch"
           done
 
-      - name: Upload ipatch packages
+      - name: Verify all release packages
+        run: python3 Tools/check_packages.py packages --patches .build/compiled-patches
+
+      - name: Upload release packages
         uses: actions/upload-artifact@v7
         with:
-          name: ipatch-packages
-          path: packages/*.ipatch
+          name: release-packages
+          path: |
+            packages/*.deb
+            packages/*.ipatch
           if-no-files-found: error
 
   release:
-    needs: ipatch
-    runs-on: macos-26-intel
+    needs: packages
+    if: github.event_name != 'workflow_dispatch' || inputs.publish
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: write
@@ -209,56 +256,11 @@ jobs:
       - name: Download all packages
         uses: actions/download-artifact@v8
         with:
-          pattern: '*-package*'
+          name: release-packages
           path: packages
-          merge-multiple: true
 
       - name: Generate Checksums
-        id: metadata
-        shell: bash
-        run: |
-          for pkg in packages/*_iphoneos-arm.deb; do
-            if [ -f "$pkg" ]; then
-              echo "### Rootful (iphoneos-arm)" >> release_body.md
-              echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-              echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "" >> release_body.md
-              break
-            fi
-          done
-
-          for pkg in packages/*_iphoneos-arm64.deb; do
-            if [ -f "$pkg" ]; then
-              echo "### Rootless (iphoneos-arm64)" >> release_body.md
-              echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-              echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "" >> release_body.md
-              break
-            fi
-          done
-
-          for pkg in packages/*_iphoneos-arm64e.deb; do
-            if [ -f "$pkg" ]; then
-              echo "### RootHide (iphoneos-arm64e)" >> release_body.md
-              echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-              echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "" >> release_body.md
-              break
-            fi
-          done
-
-          for pkg in packages/*.ipatch; do
-            if [ -f "$pkg" ]; then
-              echo "### ipatch: $(basename "$pkg")" >> release_body.md
-              echo "* MD5: $(md5 -q $pkg)" >> release_body.md
-              echo "* SHA1: $(shasum -a 1 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "* SHA256: $(shasum -a 256 $pkg | awk '{ print $1 }')" >> release_body.md
-              echo "" >> release_body.md
-            fi
-          done
+        run: python3 Tools/release_checksums.py packages --output release_body.md
 
       - name: Update prerelease tag
         if: github.ref == 'refs/heads/main'
@@ -302,9 +304,10 @@ jobs:
         uses: geekyeggo/delete-artifact@v6
         with:
           name: |
-            rootful-package
-            rootless-package
-            roothide-package
-            ipatch-packages
+            rootful-stage
+            rootless-stage
+            roothide-stage
+            release-packages
             compiled-payloads
+            compiled-extension
           failOnError: false

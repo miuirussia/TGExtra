@@ -5,8 +5,10 @@ Unexpected compiler output is rejected rather than copied into a client image.
 """
 from functools import lru_cache
 from pathlib import Path
+import os
 import struct
 import subprocess
+import sys
 import tempfile
 
 
@@ -14,7 +16,9 @@ import tempfile
 def compile_payload(source):
     with tempfile.TemporaryDirectory(prefix='tgextra-payload-') as directory:
         obj = Path(directory)/'payload.o'
-        subprocess.run(['xcrun', '--toolchain', 'default', 'clang',
+        compiler = ['xcrun', '--toolchain', 'default', 'clang'] if sys.platform == 'darwin' else [os.environ.get('PAYLOAD_CC', 'clang-16')]
+        sdk = [] if sys.platform == 'darwin' else ['-isysroot', os.environ['IOS_SDK']]
+        subprocess.run([*compiler, *sdk,
                         '-target', 'arm64-apple-macos14', '-O2', '-Werror',
                         '-fno-stack-protector', '-fno-unwind-tables',
                         '-c', str(source), '-o', str(obj)], check=True)

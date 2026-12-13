@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild existing reviewed profiles' C payloads without reference IPAs (macOS/Clang)."""
+"""Rebuild existing reviewed profiles' C payloads without reference IPAs."""
 import argparse
 import json
 import struct

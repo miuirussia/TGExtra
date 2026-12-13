@@ -2,21 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-python3 Tests/check_resources.py
-python3 Tests/check_api_schema.py
-python3 Tests/settings_support_labels.py
-python3 Tests/settings_menu.py
-python3 Tests/settings_navigation.py
-
 : "${LOGOS_PL:?Set LOGOS_PL to the Logos preprocessor}"
 : "${IOS_SDK:?Set IOS_SDK to an iOS SDK directory}"
 test_build_dir=$(mktemp -d)
 trap 'rm -rf "$test_build_dir"' EXIT
+find Sources \( -name '*.x' -o -name '*.xm' \) -print | sort > "$test_build_dir/logos-sources"
+find Sources -name '*.m' -print | sort > "$test_build_dir/objc-sources"
 
 # Parse every Logos source, including the shared UI helpers.
 while IFS= read -r source; do
     perl "$LOGOS_PL" -c generator=internal "$source" > "$test_build_dir/$(basename "$source").mm"
-done < <(find Sources \( -name '*.x' -o -name '*.xm' \) -print)
+done < "$test_build_dir/logos-sources"
 
 # Compile the actual hooks against UIKit. UIHooks includes roothide.h through
 # its shared header but uses none of its definitions; packaging provides the
@@ -31,12 +27,12 @@ for arch in arm64 arm64e; do
         -I Sources/tgapi -I Sources/tgapi/UI)
     while IFS= read -r source; do
         clang "${flags[@]}" -c "$source" -o "$test_build_dir/$(basename "$source")-$arch.o"
-    done < <(find Sources -name '*.m' -print | sort)
+    done < "$test_build_dir/objc-sources"
     while IFS= read -r source; do
         compiler=(clang -x objective-c)
         if [[ "$source" == *.xm ]]; then compiler=(clang++ -x objective-c++ -std=c++11); fi
         "${compiler[@]}" "${flags[@]}" -iquote "$(dirname "$source")" -c "$test_build_dir/$(basename "$source").mm" \
             -o "$test_build_dir/$(basename "$source")-$arch.o"
-    done < <(find Sources \( -name '*.x' -o -name '*.xm' \) -print | sort)
+    done < "$test_build_dir/logos-sources"
 done
 echo 'PASS all Objective-C sources and Logos hooks compile for arm64 and arm64e'

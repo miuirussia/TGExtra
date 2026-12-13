@@ -1,7 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    clang curl ca-certificates perl libgnustep-base-dev \
+    clang-16 gcc make curl ca-certificates perl libgnustep-base-dev git xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # Same SDK repository as the release workflow; pin the compiler inputs.
@@ -13,5 +13,7 @@ RUN mkdir -p /opt/logos /opt/ios-sdk \
 
 ENV LOGOS_PL=/opt/logos/bin/logos.pl
 ENV IOS_SDK=/opt/ios-sdk/iPhoneOS16.5.sdk
+ENV PATH=/usr/lib/llvm-16/bin:$PATH
+ENV PAYLOAD_CC=clang-16
 WORKDIR /work
-CMD ["bash", "Tests/menu_entry.sh"]
+CMD ["bash", "Tests/run.sh", "--portable"]

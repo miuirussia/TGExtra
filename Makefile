@@ -24,13 +24,19 @@ $(TWEAK_NAME)_FRAMEWORKS = CoreServices UIKit QuartzCore CoreLocation MapKit AVF
 $(TWEAK_NAME)_LIBRARIES = z sqlite3
 $(TWEAK_NAME)_LOGOS_DEFAULT_GENERATOR = internal
 
+TGEXTRA_EXTENSION_DYLIB ?= .build/extensions/TGExtraExtension.dylib
+
 # Copy TGExtra.bundle manually during the packaging step
 after-stage::
 	@echo ">>> Copying TGExtra.bundle into .deb package..."
 	@mkdir -p $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
 	@cp -a TGExtra.bundle $(THEOS_STAGING_DIR)/Library/Application\ Support/TGExtra
-	@python3 Tools/Extensions/build.py $(foreach arch,$(ARCHS),--arch $(arch)) --output .build/extensions/TGExtraExtension.dylib
+ifeq ($(TGEXTRA_PREBUILT_EXTENSION),1)
+	@test -f "$(TGEXTRA_EXTENSION_DYLIB)"
+else
+	@python3 Tools/Extensions/build.py $(foreach arch,$(ARCHS),--arch $(arch)) --output "$(TGEXTRA_EXTENSION_DYLIB)"
+endif
 	@mkdir -p $(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries
-	@cp .build/extensions/TGExtraExtension.dylib TGExtraExtension.plist $(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries/
+	@cp "$(TGEXTRA_EXTENSION_DYLIB)" TGExtraExtension.plist $(THEOS_STAGING_DIR)/Library/MobileSubstrate/DynamicLibraries/
 
 include $(THEOS_MAKE_PATH)/tweak.mk
