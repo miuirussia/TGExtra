@@ -52,7 +52,8 @@ jobs:
           echo "theos=$theos_sha" >> "$GITHUB_OUTPUT"
           echo "sdks=$sdks_sha" >> "$GITHUB_OUTPUT"
 
-      - uses: ./.github/actions/setup-theos
+      - name: Set up Linux toolchain and iOS SDK
+        uses: ./.github/actions/setup-theos
         with:
           theos: ${{ steps.versions.outputs.theos }}
           sdks: ${{ steps.versions.outputs.sdks }}
@@ -91,7 +92,8 @@ jobs:
           mv .build/compiled-patches Patches
           cp Patches/notification-calls-v1/RuntimeIncomingPatterns.h Sources/tgapi/NativeIncomingProfiles.h
 
-      - uses: ./.github/actions/setup-theos
+      - name: Set up Theos and iOS SDK
+        uses: ./.github/actions/setup-theos
         with:
           theos: ${{ needs.checks.outputs.theos }}
           sdks: ${{ needs.checks.outputs.sdks }}
@@ -156,7 +158,7 @@ jobs:
       - name: Restore signed extension permissions
         run: tar -xf .build/extensions/compiled-extension.tar -C .build/extensions
 
-      - name: Set up Theos
+      - name: Set up Theos and iOS SDK
         id: theos
         uses: ./.github/actions/setup-theos
         with:
