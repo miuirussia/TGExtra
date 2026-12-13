@@ -18,8 +18,9 @@ def compile_payload(source):
         obj = Path(directory)/'payload.o'
         compiler = ['xcrun', '--toolchain', 'default', 'clang'] if sys.platform == 'darwin' else [os.environ.get('PAYLOAD_CC', 'clang-16')]
         sdk = [] if sys.platform == 'darwin' else ['-isysroot', os.environ['IOS_SDK']]
+        target = 'arm64-apple-macos14' if sys.platform == 'darwin' else 'arm64-apple-ios14.0'
         subprocess.run([*compiler, *sdk,
-                        '-target', 'arm64-apple-macos14', '-O2', '-Werror',
+                        '-target', target, '-O2', '-Werror',
                         '-fno-stack-protector', '-fno-unwind-tables',
                         '-c', str(source), '-o', str(obj)], check=True)
         return object_payload(obj.read_bytes())
