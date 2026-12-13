@@ -40,6 +40,7 @@
 #define kDisableDoubleTapReactions @"TGExtraDisableDoubleTapReactions"
 #define kHideRecordingButton @"TGExtraHideRecordingButton"
 #define kNewsAddedByDefault @"TGExtraNewsAddedByDefault"
+#define kCollapseFilteredMessages @"TGExtraCollapseFilteredMessages"
 
 #define kAntiRevoke @"TGExtraAntiRevoke"
 #define kAntiEdit @"TGExtraAntiEdit"

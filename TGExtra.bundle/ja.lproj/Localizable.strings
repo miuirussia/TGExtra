@@ -322,3 +322,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "フィルターに一致する投稿を折りたたむ";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "フィルター対象の投稿をコンパクトな行で表示します。タップして展開できます。設定変更後はチャットを開き直してください。";
+"FILTERED_POST_SHOW" = "フィルターで非表示の投稿 · 表示";
+"FILTERED_POST_COLLAPSE" = "投稿を折りたたむ";

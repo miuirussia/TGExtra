@@ -13,7 +13,7 @@ clang -O2 -c Tests/Fixtures/NativeTL/Schema.c -o "$build/native-schema.o"
 clang -O2 -Werror -DOriginal=TGEFixtureRawConstructor -c Patches/native-tl-v1/payloads/constructor.c -o "$build/native-constructor-thunk.o"
 clang -O2 -Werror -DOriginal=TGEFixtureRawResult -c Patches/native-tl-v1/payloads/result.c -o "$build/native-result-thunk.o"
 clang -fno-objc-arc -DTGEXTRA_TESTING -I Tests/Fixtures/NativeTL/include -c Tests/native_engine.m -o "$build/native-engine-tests.o"
-for source in Tests/Support/TestSupport.m Sources/tgapi/DefaultsMigration.m Sources/tgapi/Preferences.m Sources/tgapi/FunctionHandler.m Sources/tgapi/RustBridge.m Sources/tgapi/GhostExceptions.m Sources/tgapiC/Gzip.m Sources/tgapiC/HostTLSchema.m Sources/tgapiC/NativeTL.m Sources/tgapiC/HistoryAccount.m Sources/tgapiC/MessageCleanup.m Sources/tgapiC/ProfileNavigation.m Sources/tgapi/ForwardCopy.m Tests/forward_copy.m; do
+for source in Tests/Support/TestSupport.m Sources/tgapi/DefaultsMigration.m Sources/tgapi/Preferences.m Sources/tgapi/FunctionHandler.m Sources/tgapi/RustBridge.m Sources/tgapi/GhostExceptions.m Sources/tgapiC/Gzip.m Sources/tgapiC/HostTLSchema.m Sources/tgapiC/NativeTL.m Sources/tgapiC/HistoryAccount.m Sources/tgapiC/MessageCleanup.m Sources/tgapiC/ProfileNavigation.m Sources/tgapi/ForwardCopy.m Sources/tgapi/FilteredMessageLayoutABI.m Tests/forward_copy.m; do
     clang -O2 -fobjc-arc -Wno-deprecated-declarations -DTGEXTRA_TESTING -ISources/tgapiC/include -c "$source" -o "$build/$(basename "$source").o"
 done
 swiftc -D TGEXTRA_TESTING -Onone -whole-module-optimization -I Sources/tgapiC/include -I Tests/Support -module-cache-path "$build/cache" \

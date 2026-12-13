@@ -48,6 +48,8 @@ python3 Tests/recording_input_layout.py
 python3 Tests/copy_protection_hooks.py
 python3 Tests/swiftgram_pro_ipatch.py
 python3 Tests/edit_badge_refresh.py
+python3 Tests/filtered_messages.py
+python3 Tests/filtered_messages_uikit.py
 python3 Tests/profile_badge.py
 python3 Tests/message_cleanup.py
 python3 Tests/edit_history_diff.py
@@ -89,6 +91,7 @@ clang++ -fobjc-arc -Werror Tests/native_linkage.mm "$test_build_dir/native-tl.o"
     -framework Foundation -o "$test_build_dir/NativeLinkageTests"
 "$test_build_dir/NativeLinkageTests"
 clang -fobjc-arc -c Sources/tgapiC/HistoryAccount.m -o "$test_build_dir/history-account.o"
+clang -fobjc-arc -Werror -c Sources/tgapi/FilteredMessageLayoutABI.m -o "$test_build_dir/filtered-layout-abi.o"
 clang -fobjc-arc -Werror -c Sources/tgapiC/MessageCleanup.m -o "$test_build_dir/message-cleanup.o"
 clang -fobjc-arc -Werror -c Sources/tgapiC/ProfileNavigation.m -o "$test_build_dir/profile-navigation.o"
 clang -fobjc-arc -Werror -Wno-deprecated-declarations -DTGEXTRA_TESTING -ISources/tgapiC/include -c Sources/tgapi/ForwardCopy.m -o "$test_build_dir/forward-copy.o"

@@ -24,6 +24,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     [defaults setBool:NO forKey:kGhostKeepVoiceUnread];
     [defaults setBool:YES forKey:kForceProfileServerLookup];
     [defaults setBool:YES forKey:kNewsAddedByDefault];
+    [defaults setBool:YES forKey:kCollapseFilteredMessages];
     [defaults setObject:@[@{@"id": @42, @"name": @"Old", @"customName": @"Friend"}] forKey:kGhostExceptions];
     NSCAssert([TGExtraGhostExceptions containsPeerId:42], @"Warm the exception cache");
     NSError *error = nil;
@@ -33,6 +34,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     NSCAssert(values[@"HostSetting"] == nil && values[@"TGExtraFeatureMigrationDone"] == nil, @"Export contains only transferable preferences");
     NSCAssert(values[kForceProfileServerLookup] == nil, @"Keep profile diagnostic mode out of shared settings");
     NSCAssert([values[kNewsAddedByDefault] boolValue], @"Include the News default tab in shared settings");
+    NSCAssert([values[kCollapseFilteredMessages] boolValue], @"Include filtered post collapsing in shared settings");
     NSCAssert([values[kGhostExceptions][0][@"customName"] isEqual:@"Friend"], @"Preserve custom exception labels");
     NSDictionary *bad[] = {
         @{kGhostReadOnReply: @1}, @{kGhostReadOnReply: @"true"}, @{kGhostExceptions: @"bad"},

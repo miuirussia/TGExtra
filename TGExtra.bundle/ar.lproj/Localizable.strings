@@ -321,3 +321,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "طي المنشورات المطابقة للفلاتر";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "عرض المنشورات المفلترة في صف مختصر. اضغط للتوسيع. أعد فتح المحادثة بعد تغيير الإعداد.";
+"FILTERED_POST_SHOW" = "منشور مخفي بالفلتر · إظهار";
+"FILTERED_POST_COLLAPSE" = "طي المنشور";

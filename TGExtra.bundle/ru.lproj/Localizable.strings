@@ -325,3 +325,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Аккаунт %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram не разрешает этому аккаунту менять настройку.";
 "SENSITIVE_CONTENT_ENABLED" = "Показывать чувствительный контент";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "Сворачивать посты по фильтрам";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "Заменять отфильтрованные посты компактной строкой. Нажмите, чтобы раскрыть. После изменения переоткройте чат.";
+"FILTERED_POST_SHOW" = "Пост скрыт фильтром · Показать";
+"FILTERED_POST_COLLAPSE" = "Свернуть пост";

@@ -2,6 +2,7 @@
 #import "MessageBadges.h"
 #import "../Headers.h"
 #import "../PaidMedia.h"
+#import "FilteredMessages.h"
 static NSHashTable *activeMessageNodes = nil;
 
 static void trackTGExtraMessageNode(ASDisplayNode *node) {
@@ -35,6 +36,7 @@ void TGExtraScheduleMessageBadgeUpdate(ASDisplayNode *node) {
             NSDictionary *state = [TLParser messageStateFromNode:current observe:YES];
             TGExtraUpdateMessageStatusBadge(current, state[@"id"], state[@"peer"], state[@"account"], state[@"namespace"]);
             TGExtraUpdateEditBadge(current, state[@"id"], state[@"peer"], state[@"account"], state[@"namespace"]);
+            TGExtraUpdateFilteredMessage(current);
         }
     });
 }
@@ -47,7 +49,8 @@ ASDisplayNode *TGExtraMessageNodeForView(UIView *view) {
     if (![view respondsToSelector:@selector(asyncdisplaykit_node)]) return nil;
     ASDisplayNode *node = [view asyncdisplaykit_node];
     NSString *name = NSStringFromClass([node class]);
-    return [name containsString:@"ChatMessage"] && [name containsString:@"ItemNode"] ? node : nil;
+    return [name containsString:@"ChatMessage"] &&
+        ([name containsString:@"ItemNode"] || [name containsString:@"ItemView"]) ? node : nil;
 }
 
 %group TGExtraMessageViewLayout
@@ -58,7 +61,7 @@ ASDisplayNode *TGExtraMessageNodeForView(UIView *view) {
         TGExtraUpdatePaidMediaSaveButton([(UIView *)self asyncdisplaykit_node]);
     }
     ASDisplayNode *node = TGExtraMessageNodeForView((UIView *)self);
-    if (node) TGExtraScheduleMessageBadgeUpdate(node);
+    if (node) { TGExtraUpdateFilteredMessage(node); TGExtraScheduleMessageBadgeUpdate(node); }
 }
 %end
 %end
@@ -71,7 +74,7 @@ ASDisplayNode *TGExtraMessageNodeForView(UIView *view) {
         TGExtraUpdatePaidMediaSaveButton([(UIView *)self asyncdisplaykit_node]);
     }
     ASDisplayNode *node = TGExtraMessageNodeForView((UIView *)self);
-    if (node) TGExtraScheduleMessageBadgeUpdate(node);
+    if (node) { TGExtraUpdateFilteredMessage(node); TGExtraScheduleMessageBadgeUpdate(node); }
 }
 %end
 %end

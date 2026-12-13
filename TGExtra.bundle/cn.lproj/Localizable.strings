@@ -324,3 +324,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "折叠符合筛选条件的帖子";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "将筛选的帖子显示为紧凑行，轻点即可展开。更改设置后请重新打开聊天。";
+"FILTERED_POST_SHOW" = "帖子已被筛选隐藏 · 显示";
+"FILTERED_POST_COLLAPSE" = "折叠帖子";

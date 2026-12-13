@@ -261,6 +261,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"طي المنشورات المطابقة للفلاتر",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"عرض المنشورات المفلترة في صف مختصر. اضغط للتوسيع. أعد فتح المحادثة بعد تغيير الإعداد.",
+            @"FILTERED_POST_SHOW": @"منشور مخفي بالفلتر · إظهار",
+            @"FILTERED_POST_COLLAPSE": @"طي المنشور",
         };
     }
     if ([code isEqualToString:@"cn"]) {
@@ -523,6 +527,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"折叠符合筛选条件的帖子",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"将筛选的帖子显示为紧凑行，轻点即可展开。更改设置后请重新打开聊天。",
+            @"FILTERED_POST_SHOW": @"帖子已被筛选隐藏 · 显示",
+            @"FILTERED_POST_COLLAPSE": @"折叠帖子",
         };
     }
     if ([code isEqualToString:@"en"]) {
@@ -785,6 +793,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Collapse posts matching filters",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Show filtered posts as a compact row. Tap to expand. Reopen the chat after changing this setting.",
+            @"FILTERED_POST_SHOW": @"Post hidden by filter · Show",
+            @"FILTERED_POST_COLLAPSE": @"Collapse post",
         };
     }
     if ([code isEqualToString:@"es"]) {
@@ -1047,6 +1059,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Contraer publicaciones filtradas",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Mostrar las publicaciones filtradas en una fila compacta. Toca para expandir. Vuelve a abrir el chat tras cambiar el ajuste.",
+            @"FILTERED_POST_SHOW": @"Publicación oculta por filtro · Mostrar",
+            @"FILTERED_POST_COLLAPSE": @"Contraer publicación",
         };
     }
     if ([code isEqualToString:@"fr"]) {
@@ -1309,6 +1325,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Réduire les publications filtrées",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Afficher les publications filtrées sur une ligne compacte. Touchez pour développer. Rouvrez la discussion après modification.",
+            @"FILTERED_POST_SHOW": @"Publication masquée par un filtre · Afficher",
+            @"FILTERED_POST_COLLAPSE": @"Réduire la publication",
         };
     }
     if ([code isEqualToString:@"it"]) {
@@ -1571,6 +1591,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Comprimi i post filtrati",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Mostra i post filtrati in una riga compatta. Tocca per espandere. Riapri la chat dopo aver modificato questa impostazione.",
+            @"FILTERED_POST_SHOW": @"Post nascosto dal filtro · Mostra",
+            @"FILTERED_POST_COLLAPSE": @"Comprimi il post",
         };
     }
     if ([code isEqualToString:@"ja"]) {
@@ -1833,6 +1857,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"フィルターに一致する投稿を折りたたむ",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"フィルター対象の投稿をコンパクトな行で表示します。タップして展開できます。設定変更後はチャットを開き直してください。",
+            @"FILTERED_POST_SHOW": @"フィルターで非表示の投稿 · 表示",
+            @"FILTERED_POST_COLLAPSE": @"投稿を折りたたむ",
         };
     }
     if ([code isEqualToString:@"ru"]) {
@@ -2095,6 +2123,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Аккаунт %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram не разрешает этому аккаунту менять настройку.",
             @"SENSITIVE_CONTENT_ENABLED": @"Показывать чувствительный контент",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Сворачивать посты по фильтрам",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Заменять отфильтрованные посты компактной строкой. Нажмите, чтобы раскрыть. После изменения переоткройте чат.",
+            @"FILTERED_POST_SHOW": @"Пост скрыт фильтром · Показать",
+            @"FILTERED_POST_COLLAPSE": @"Свернуть пост",
         };
     }
     if ([code isEqualToString:@"tw"]) {
@@ -2357,6 +2389,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"摺疊符合篩選條件的貼文",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"將篩選的貼文顯示為精簡列，點一下即可展開。變更設定後請重新開啟聊天。",
+            @"FILTERED_POST_SHOW": @"貼文已被篩選隱藏 · 顯示",
+            @"FILTERED_POST_COLLAPSE": @"摺疊貼文",
         };
     }
     if ([code isEqualToString:@"vn"]) {
@@ -2619,6 +2655,10 @@ static inline NSDictionary *GetAllTranslations(NSString *code) {
             @"SENSITIVE_CONTENT_ACCOUNT": @"Account %@",
             @"SENSITIVE_CONTENT_LOCKED": @"Telegram does not allow this account to change the setting.",
             @"SENSITIVE_CONTENT_ENABLED": @"Show Sensitive Content",
+            @"COLLAPSE_FILTERED_POSTS_TITLE": @"Thu gọn bài viết khớp bộ lọc",
+            @"COLLAPSE_FILTERED_POSTS_SUBTITLE": @"Hiện bài viết đã lọc dưới dạng một hàng gọn. Nhấn để mở rộng. Mở lại cuộc trò chuyện sau khi đổi cài đặt.",
+            @"FILTERED_POST_SHOW": @"Bài viết bị bộ lọc ẩn · Hiện",
+            @"FILTERED_POST_COLLAPSE": @"Thu gọn bài viết",
         };
     }
     return nil;

@@ -59,7 +59,7 @@ static NSArray<NSString *> *TGExtraPreferenceKeys(void) {
         kDisableMessageReadReceipt, kDisableReactionReadReceipt, kDisableMentionReadReceipt,
         kDisableStoriesReadReceipt, kDisableScreenshotNotification,
         kDisableAllAds, kDisableForwardRestriction, kIgnorePrivateChatCopyProtection,
-        kDisableDoubleTapReactions, kHideRecordingButton, kNewsAddedByDefault,
+        kDisableDoubleTapReactions, kHideRecordingButton, kNewsAddedByDefault, kCollapseFilteredMessages,
         kAntiRevoke, kAntiEdit, kAntiSelfDestruct, kAntiAutoDelete,
         kAntiRevokePrivate, kAntiRevokeGroups, kAntiRevokeChannels, kAntiRevokeExcludedPeers,
         kDeletionBanner, kDeletionBannerPrivate, kDeletionBannerGroups, kDeletionBannerChannels,

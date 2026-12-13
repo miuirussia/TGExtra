@@ -324,3 +324,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "Comprimi i post filtrati";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "Mostra i post filtrati in una riga compatta. Tocca per espandere. Riapri la chat dopo aver modificato questa impostazione.";
+"FILTERED_POST_SHOW" = "Post nascosto dal filtro · Mostra";
+"FILTERED_POST_COLLAPSE" = "Comprimi il post";

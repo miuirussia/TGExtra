@@ -322,3 +322,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "Thu gọn bài viết khớp bộ lọc";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "Hiện bài viết đã lọc dưới dạng một hàng gọn. Nhấn để mở rộng. Mở lại cuộc trò chuyện sau khi đổi cài đặt.";
+"FILTERED_POST_SHOW" = "Bài viết bị bộ lọc ẩn · Hiện";
+"FILTERED_POST_COLLAPSE" = "Thu gọn bài viết";

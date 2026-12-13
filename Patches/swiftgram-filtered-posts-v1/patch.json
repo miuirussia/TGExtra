@@ -1,0 +1,384 @@
+{
+  "format": "ipatch",
+  "version": 4,
+  "name": "Swiftgram Filtered Posts",
+  "components": [
+    {
+      "id": "required",
+      "name": "TGExtra",
+      "match": "all_matching",
+      "variants": [
+        {
+          "id": "swiftgram-filtered-posts-v1",
+          "description": "Swiftgram Filtered Posts",
+          "bundle_ids": [
+            "app.swiftgram.ios"
+          ],
+          "binaries": [
+            {
+              "id": "runtime",
+              "search": {
+                "roots": [
+                  "."
+                ],
+                "max_candidates": 128,
+                "max_bytes": 1073741824
+              },
+              "arch": "arm64",
+              "header_reserve": 65536,
+              "anchors": [
+                {
+                  "id": "layout.bubble",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 476,
+                        "sha256": "e2e54cf80e9365c0367d6f99967e085e26d7698b4f4fadf3990068e272f7e4d5"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "layout.sticker",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 460,
+                        "sha256": "b66e70dccde49f41adf9e3fdfc8a4b792f516cc1943204da6475490e2713d1d6"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "layout.animated",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 432,
+                        "sha256": "f277ee9450124a1b78581c3a277dfd042b5f3b57a38de96909f77403630c98fe"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "layout.video",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 384,
+                        "sha256": "45c57517de5fe7d72d669372058e1bfc3e6d4cca7bc251fb7ebaa2d5cd83da0b"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "bubble",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 2256,
+                        "sha256": "e883527deada1d83a37e049d0e4427271faf7ab779753b06a6549cd8a0537904"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "sticker",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1264,
+                        "sha256": "c03334df0332a2ee5afe2209a1a5b6c4762df15f4b94dd2d09445a6195b62e29"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "animated",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1528,
+                        "sha256": "316af4bdc1921e70fee6d376bcbfd3a448ebe410bb864e2588836fe311e90c2f"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "video",
+                  "find": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1264,
+                        "sha256": "1f4fea2bb4cc7b28867380d19fe9de1ff53e86635b8339e836ade9a7db45aa87"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "import.dlsym",
+                  "find": {
+                    "import_stub": {
+                      "import": "_dlsym"
+                    }
+                  }
+                }
+              ],
+              "checks": [
+                {
+                  "id": "verify.layout.bubble",
+                  "at": {
+                    "anchor": "layout.bubble"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 476,
+                        "sha256": "e2e54cf80e9365c0367d6f99967e085e26d7698b4f4fadf3990068e272f7e4d5"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.layout.sticker",
+                  "at": {
+                    "anchor": "layout.sticker"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 460,
+                        "sha256": "b66e70dccde49f41adf9e3fdfc8a4b792f516cc1943204da6475490e2713d1d6"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.layout.animated",
+                  "at": {
+                    "anchor": "layout.animated"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 432,
+                        "sha256": "f277ee9450124a1b78581c3a277dfd042b5f3b57a38de96909f77403630c98fe"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.layout.video",
+                  "at": {
+                    "anchor": "layout.video"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 384,
+                        "sha256": "45c57517de5fe7d72d669372058e1bfc3e6d4cca7bc251fb7ebaa2d5cd83da0b"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.bubble",
+                  "at": {
+                    "anchor": "bubble"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 2256,
+                        "sha256": "e883527deada1d83a37e049d0e4427271faf7ab779753b06a6549cd8a0537904"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.sticker",
+                  "at": {
+                    "anchor": "sticker"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1264,
+                        "sha256": "c03334df0332a2ee5afe2209a1a5b6c4762df15f4b94dd2d09445a6195b62e29"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.animated",
+                  "at": {
+                    "anchor": "animated"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1528,
+                        "sha256": "316af4bdc1921e70fee6d376bcbfd3a448ebe410bb864e2588836fe311e90c2f"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "verify.video",
+                  "at": {
+                    "anchor": "video"
+                  },
+                  "assert": {
+                    "function": {
+                      "fingerprint": {
+                        "algorithm": "arm64-reloc-v1",
+                        "size": 1264,
+                        "sha256": "1f4fea2bb4cc7b28867380d19fe9de1ff53e86635b8339e836ade9a7db45aa87"
+                      }
+                    }
+                  }
+                }
+              ],
+              "edits": [
+                {
+                  "id": "wrap.bubble",
+                  "at": {
+                    "anchor": "bubble",
+                    "offset_bytes": 2240
+                  },
+                  "expect": {
+                    "bytes": "c0035fd6"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.layout"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "wrap.sticker",
+                  "at": {
+                    "anchor": "sticker",
+                    "offset_bytes": 1260
+                  },
+                  "expect": {
+                    "bytes": "c0035fd6"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.layout"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "wrap.animated",
+                  "at": {
+                    "anchor": "animated",
+                    "offset_bytes": 1524
+                  },
+                  "expect": {
+                    "bytes": "c0035fd6"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.layout"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "wrap.video",
+                  "at": {
+                    "anchor": "video",
+                    "offset_bytes": 1260
+                  },
+                  "expect": {
+                    "bytes": "c0035fd6"
+                  },
+                  "replace": {
+                    "bytes": "00000014",
+                    "relocations": [
+                      {
+                        "type": "b",
+                        "offset": 0,
+                        "anchor": "bridge.layout"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "payloads": [
+                {
+                  "id": "bridge.layout",
+                  "source": "payloads/layout.bin",
+                  "size": 144,
+                  "alignment": 4,
+                  "permissions": "rx",
+                  "near": "bubble",
+                  "max_distance": 134217724,
+                  "relocations": [
+                    {
+                      "type": "adrp_add",
+                      "offset": 32,
+                      "anchor": "bridge.layout",
+                      "addend": 108
+                    },
+                    {
+                      "type": "bl",
+                      "offset": 44,
+                      "anchor": "import.dlsym"
+                    }
+                  ]
+                }
+              ],
+              "generated_resources": [
+                {
+                  "destination": "TGExtraFilteredMessages.plist",
+                  "arch": "arm64",
+                  "values": {
+                    "ABI": {
+                      "type": "uint",
+                      "integer": 1
+                    },
+                    "UUID": {
+                      "type": "uuid"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

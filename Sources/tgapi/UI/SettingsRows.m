@@ -1,5 +1,6 @@
 #import "SettingsRows.h"
 #import "../Constants.h"
+#import "FilteredMessages.h"
 
 @implementation TGExtraSettingRow
 + (instancetype)rowWithKey:(NSString *)key title:(NSString *)title subtitle:(NSString *)subtitle icon:(NSString *)icon {
@@ -126,7 +127,13 @@
         ],
         };
     });
-    return sections[@(section)];
+    NSArray *rows = sections[@(section)];
+    if (section == INTERFACE && [NSClassFromString(@"TGExtraFilteredMessages") isSupported]) {
+        return [rows arrayByAddingObject:[self rowWithKey:kCollapseFilteredMessages
+            title:@"COLLAPSE_FILTERED_POSTS_TITLE" subtitle:@"COLLAPSE_FILTERED_POSTS_SUBTITLE"
+            icon:@"line.3.horizontal.decrease"]];
+    }
+    return rows;
 }
 
 + (TGExtraSettingRow *)rowForSection:(NSInteger)section row:(NSInteger)row {

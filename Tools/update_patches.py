@@ -82,6 +82,13 @@ def pro(work, swiftgram, engine):
     return [Path('Patches/swiftgram-pro-status-v1')]
 
 
+def filtered_messages(work, swiftgram, engine):
+    generate(work, 'prepare_filtered_messages.py', '--swiftgram', swiftgram)
+    profile = work/'Patches/swiftgram-filtered-posts-v1'
+    validate(work, profile, [swiftgram], engine)
+    return [profile.relative_to(work), Path('Sources/tgapi/FilteredMessageProfiles.h')]
+
+
 def attempt(root, label, action, check=False):
     print(f'{label}: attempting...', flush=True)
     try:
@@ -160,6 +167,9 @@ def main():
                                lambda work: secret(work, telegram, swiftgram, engine), args.check))
     else:
         print('Secret Chats: skipped; both --telegram and --swiftgram are required.')
+    if swiftgram:
+        results.append(attempt(ROOT, 'Swiftgram Filtered Posts',
+                               lambda work: filtered_messages(work, swiftgram, engine), args.check))
     if swiftgram and engine:
         results.append(attempt(ROOT, 'Swiftgram Pro (validation)',
                                lambda work: pro(work, swiftgram, engine), args.check))

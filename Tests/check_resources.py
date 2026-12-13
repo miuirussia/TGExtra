@@ -16,7 +16,7 @@ expected_features = {
     'kDisableAllAds', 'kDisableForwardRestriction', 'kAntiRevoke', 'kAntiAutoDelete',
     'kDisableScreenshotNotification', 'kAntiSelfDestruct', 'kAntiEdit',
     'kHideDisappearingLabel', 'kVideoToVoice', 'kVideoToRound', 'kIgnorePrivateChatCopyProtection',
-    'kDisableDoubleTapReactions', 'kHideRecordingButton', 'kNewsAddedByDefault',
+    'kDisableDoubleTapReactions', 'kHideRecordingButton', 'kNewsAddedByDefault', 'kCollapseFilteredMessages',
     'kSaveDeletedStories', 'kAudioToVoice', 'kForwardDropAuthor',
     'kDeletionBanner', 'kProfileChangesLog', 'kHideProxyPromo', 'kConfirmCalls',
 }

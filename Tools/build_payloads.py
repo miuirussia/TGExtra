@@ -42,6 +42,17 @@ def rebuild(patches, check=False):
     for path in sorted(patches.glob('*/patch.json')):
         item = json.loads(path.read_text())
         identifier = path.parent.name
+        if identifier == 'swiftgram-filtered-posts-v1':
+            code, relocations = ipatch_payload(path.parent/'payloads/layout.c', 'bridge.layout', {'_dlsym': 'import.dlsym'})
+            patch, = item['components'][0]['variants'][0]['binaries']
+            block, = patch['payloads']
+            if check and (block['size'] != len(code) or block['relocations'] != relocations):
+                raise ValueError('stale filtered-message layout payload metadata')
+            block.update(size=len(code), relocations=relocations)
+            write(path.parent/block['source'], code)
+            write(path, (json.dumps(item, indent=2)+'\n').encode())
+            print(('Checked ' if check else 'Built ')+identifier)
+            continue
         if identifier == 'notification-calls-v1':
             incoming = {}
             for variant in item['components'][0]['variants']:

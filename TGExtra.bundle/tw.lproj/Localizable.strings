@@ -322,3 +322,8 @@
 "SENSITIVE_CONTENT_ACCOUNT" = "Account %@";
 "SENSITIVE_CONTENT_LOCKED" = "Telegram does not allow this account to change the setting.";
 "SENSITIVE_CONTENT_ENABLED" = "Show Sensitive Content";
+
+"COLLAPSE_FILTERED_POSTS_TITLE" = "摺疊符合篩選條件的貼文";
+"COLLAPSE_FILTERED_POSTS_SUBTITLE" = "將篩選的貼文顯示為精簡列，點一下即可展開。變更設定後請重新開啟聊天。";
+"FILTERED_POST_SHOW" = "貼文已被篩選隱藏 · 顯示";
+"FILTERED_POST_COLLAPSE" = "摺疊貼文";
