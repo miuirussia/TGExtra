@@ -56,7 +56,7 @@ New features default to off. Updates preserve existing preferences.
 and roothide DEBs and matching `.ipatch` files. Install the DEB on a jailbroken
 device, or patch an IPA as described below.
 
-Tested builds: **Telegram 13.5 (37946)** and **Swiftgram 13.5.1 (372)**.
+Tested builds: **Telegram 13.5 (37946)** and **Swiftgram 13.5.1 (373)**.
 Rust MTProto clients need a matching patch profile. Secret-chat deletion and timer
 protection require an IPA patched with the arm64 profiles. Privacy and message
 protection require the app's TLS1 v3 schema.

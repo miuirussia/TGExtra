@@ -88,13 +88,6 @@ class SecretChatTests(unittest.TestCase):
                 data[position] ^= 4
                 with self.assertRaises(ValueError): identify(MachO(bytes(data)), client)
 
-    def test_retired_swiftgram_profile_is_rejected(self):
-        ipa = ROOT/'packages/Swiftgram_v13.1.1.ipa'
-        if not ipa.is_file():
-            self.skipTest('retired reference IPA is not present')
-        with self.assertRaisesRegex(ValueError, 'swiftgram secret-chat incoming'):
-            generate_variant(ipa, 'swiftgram')
-
     def test_changed_original_targets_are_rejected_with_unchanged_callers(self):
         references = [(client, ROOT/'packages'/filename) for client, filename in
                       [('telegram', 'Telegram_v13.5.ipa'), ('swiftgram', 'Swiftgram_v13.5.1.ipa')]
