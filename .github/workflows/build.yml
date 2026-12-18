@@ -73,7 +73,7 @@ jobs:
 
   native-checks:
     needs: checks
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
         with:
@@ -115,7 +115,7 @@ jobs:
 
   build:
     needs: [checks, native-checks]
-    runs-on: macos-26
+    runs-on: macos-26-intel
     strategy:
       max-parallel: 3
       matrix:
